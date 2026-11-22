@@ -170,7 +170,7 @@
 
   <section class="card" aria-labelledby="h-run">
     <div class="step"><span>4</span><h2 id="h-run">Run and estimated time</h2></div>
-    <p class="hint">Set the seeds and time limit, check the estimate, then run. Runs use all selected seeds in parallel where the device allows.</p>
+    <p class="hint">Choose how each run is sized, set the seeds, check the estimate, then run. Seeds run one after another, and every run ends with its best solution.</p>
     <div class="row run-row">
       <label class="field">
         <span>First seed</span>
@@ -180,9 +180,16 @@
         <span>Number of seeds</span>
         <input type="number" id="seeds" min="1" max="20" value="1">
       </label>
+      <label class="field" id="mode-field">
+        <span>Run mode</span>
+        <select id="mode-select">
+          <option value="time">Time target</option>
+          <option value="fixed">Fixed budget</option>
+        </select>
+      </label>
       <label class="field" id="time-field">
-        <span>Time limit per run (seconds)</span>
-        <input type="number" id="time-limit" min="1" max="3600" value="30">
+        <span id="time-label">Time per run (seconds)</span>
+        <input type="number" id="time-limit" min="1" max="3600" value="10">
       </label>
       <div class="field estimate">
         <span>Estimated time</span>
@@ -213,8 +220,8 @@
     <div id="conv-chart"></div>
     <div class="scroll">
       <table>
-        <thead><tr><th>Seed</th><th>Cost</th><th>Gap to BKS</th><th>Wall time</th><th>Status</th></tr></thead>
-        <tbody id="results"><tr><td colspan="5" class="muted">No runs yet.</td></tr></tbody>
+        <thead><tr><th>Seed</th><th>Cost</th><th>Gap to BKS</th><th>Wall time</th><th>Budget</th><th>Status</th></tr></thead>
+        <tbody id="results"><tr><td colspan="6" class="muted">No runs yet.</td></tr></tbody>
       </table>
     </div>
     <div class="actions">
@@ -228,6 +235,7 @@
     <h2 id="h-about">About this solver</h2>
     <p><strong>How it runs.</strong> The solver is written in C++ and compiled to WebAssembly, so it runs entirely in your browser; your instances and settings are never sent to a server. The page only reports two anonymous counts (page opened, run started) to <a href="https://www.goatcounter.com">GoatCounter</a>, an analytics service that does not track personal data. The same sources build the command-line binaries, and results are reproducible for a given seed on the same version.</p>
     <p><strong>Gap.</strong> Gap to BKS is 100 × (cost − BKS) / BKS, using the best known solution in the instance file. Costs are total latency (the sum of customer arrival times).</p>
+    <p><strong>Run mode.</strong> <em>Time target</em> (default) sizes the budget (restarts, iterations or generations) so that each run takes about the time you give: a few short pilot runs on your device set the budget, then every seed uses that same budget. Nothing is interrupted, so a run always ends with its best solution; the real time is usually within 20 % of the target, and some population methods finish earlier. <em>Fixed budget</em> uses the budget you enter in step 2, which gives exactly the same result for the same seed on any device. The budget used is shown in the results and in the CSV.</p>
     <p><strong>Estimated time.</strong> Estimates come from a fitted model on benchmark runs and are only indicative (roughly ±50 %); actual time depends on your device.</p>
     <p><strong>Data and citation.</strong> The built-in instances come from other researchers (Tuzun and Burke 1999; the Prodhon set; Barreto et al. 2007); the sources are listed in section 6.3 of the <a href="learn.html#h-refs">Learn</a> page. If you use this app, please cite it as described in the <a href="https://github.com/MicheleCedolin/LLRP#how-to-cite">README</a>. The code of this site is released under the <a href="https://github.com/MicheleCedolin/LLRP/blob/main/LICENSE">MIT License</a>; the benchmark data and third-party components are not covered by it (see <a href="https://github.com/MicheleCedolin/LLRP/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>).</p>
     <p class="muted">For the full model, the operator definitions and the literature behind each heuristic, see the <a href="learn.html">Learn</a> page.</p>
@@ -235,7 +243,8 @@
 
 </main>
 
-<script src="app.js?v=20261118c"></script>
+<script src="calib.js?v=20261122"></script>
+<script src="app.js?v=20261122"></script>
 <script data-goatcounter="https://michelecedolin.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

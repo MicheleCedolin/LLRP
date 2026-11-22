@@ -64,6 +64,18 @@
     const x = Number(v);
     return (isFinite(x) && x >= lo && x <= hi) ? x : null;
   }
+  // Native metaheuristics: 'time' sizes the budget to the time target, 'fixed' uses the budget field.
+  function isTimeMode() { return S.algo !== 'llrp_fast' && $('mode-select').value === 'time'; }
+  function applyMode() {
+    const isLLRP = S.algo === 'llrp_fast';
+    $('mode-field').hidden = isLLRP;
+    $('time-field').hidden = !(isLLRP || isTimeMode());
+    $('time-label').textContent = isLLRP ? 'Time limit per run (seconds)' : 'Time per run (seconds)';
+    if (S.budget) {
+      S.budget.input.disabled = isTimeMode();
+      S.budget.input.title = isTimeMode() ? 'Set automatically in time-target mode (switch to Fixed budget to enter it)' : '';
+    }
+  }
   function status(text, bad) {
     const s = $('status');
     s.textContent = text;
@@ -489,6 +501,7 @@
       type: 'button', class: 'btn ghost', text: 'Restore defaults',
       onclick: () => { buildParamsUI(m, isLLRP); updateEstimate(); },
     }));
+    applyMode();
   }
 
   function selectAlgo(id) {
@@ -499,7 +512,6 @@
     $('algo-desc').textContent = m.description;
     $('ls-llrp').hidden = !isLLRP;
     $('ls-meta').hidden = isLLRP;
-    $('time-field').hidden = !isLLRP;
     buildParamsUI(m, isLLRP);
     updateEstimate();
   }
@@ -572,6 +584,15 @@
     if (S.algo === 'llrp_fast') {
       per = Number($('time-limit').value);
       note = 'Time limited: each run stops at the limit, so the estimate is the limit itself.';
+    } else if (isTimeMode()) {
+      const T = numIn($('time-limit').value, 1, 3600);
+      if (T === null) { $('estimate').textContent = '-'; $('estimate-note').textContent = 'Time per run must be between 1 and 3600 seconds.'; return; }
+      const seeds2 = intIn($('seeds').value, 1, 20) || 1;
+      per = T;
+      const total2 = 0.25 * T + T * seeds2;
+      $('estimate').textContent = fmtSec(T) + ' per run, about ' + fmtSec(total2) + ' total';
+      $('estimate-note').textContent = 'Time target: the budget is sized on this device so each run takes about this long (usually within 20 %; population methods often end earlier), after a short calibration of about 25 % of one run. Every run ends with its best solution.' + (total2 > 600 ? ' Long run: keep this tab open until it finishes.' : '');
+      return;
     } else {
       const m = methodById(S.algo);
       const n = S.inst.n;
@@ -630,9 +651,25 @@
     // Always send the checked operators: presets are expanded to operator lists in the page, native takes lists.
     const preset = names.join(',');
     const descent = $('descent-select').value;
+    const mm = methodById(S.algo);
+    const timeMode = isTimeMode();
+    let target = null;
+    if (timeMode) {
+      target = numIn($('time-limit').value, 1, 3600);
+      if (target === null) return { error: 'Time per run must be between 1 and 3600 seconds.' };
+    }
+    // The budget value in the argument list is replaced by the calibrated one in time-target mode.
+    const withBudget = (args, b) => {
+      if (b == null) return args;
+      const i = args.indexOf(mm.budget.flag);
+      const out = args.slice();
+      if (i >= 0) out[i + 1] = String(b); else out.push(mm.budget.flag, String(b));
+      return out;
+    };
     return {
-      solver: 'llrp_native', seeds: seedList,
-      argsFor: (seed) => ['--algo', 'meta', '--meta', S.algo, '--method', descent, '--preset', preset, '--seed', String(seed)].concat(fields.args),
+      solver: 'llrp_native', seeds: seedList, timeMode, target, defaultBudget: mm.budget.default,
+      fieldBudget: S.budget ? Number(S.budget.input.value) : mm.budget.default,
+      argsFor: (seed, b) => withBudget(['--algo', 'meta', '--meta', S.algo, '--method', descent, '--preset', preset, '--seed', String(seed)].concat(fields.args), b),
     };
   }
 
@@ -650,7 +687,26 @@
     });
   }
 
-  function scoreReply(reply, seed) {
+  // Same as callWorker, but a pilot run that exceeds its time limit is abandoned (its result is not needed).
+  function callWorkerTimed(solver, instanceText, args, timeoutSec) {
+    return new Promise((resolve) => {
+      let done = false;
+      let timer = null;
+      const finish = (v) => { if (done) return; done = true; clearTimeout(timer); S.pending = null; resolve(v); };
+      S.pending = finish;
+      timer = setTimeout(() => {
+        if (S.worker) S.worker.terminate();
+        S.worker = new Worker('worker.js');
+        finish({ timedOut: true, rc: -1, output: '[pilot abandoned]', seconds: timeoutSec });
+      }, timeoutSec * 1000);
+      const w = S.worker;
+      w.onmessage = (e) => finish(e.data);
+      w.onerror = (e) => finish({ rc: -1, output: '[error] ' + (e.message || 'worker failed'), seconds: 0 });
+      w.postMessage({ id: Date.now(), solver, instanceText, args });
+    });
+  }
+
+  function scoreReply(reply, seed, budget) {
     const out = reply.output || '';
     const cost = parseCost(out);
     const feas = /^feasible\s+(\d)/m.exec(out);
@@ -661,7 +717,7 @@
     const gap = (isFinite(bks) && bks > 0 && isFinite(cost)) ? 100 * (cost - bks) / bks : NaN;
     const rtLines = out.split(/\r?\n/).filter((x) => x.indexOf('rt_route ') === 0).join('\n');
     const trace = parseTrace(reply.trace, out, reply.seconds || 0);
-    return { seed, cost, gap, wall: reply.seconds || 0, status: st, ok: st === 'ok', routes: reply.routes || rtLines, trace };
+    return { seed, cost, gap, wall: reply.seconds || 0, budget, status: st, ok: st === 'ok', routes: reply.routes || rtLines, trace };
   }
 
   function renderResults() {
@@ -669,7 +725,7 @@
     tb.textContent = '';
     drawGapStrip(S.results);
     if (!S.results.length) {
-      tb.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: 'No runs yet.' })));
+      tb.append(el('tr', {}, el('td', { colspan: '6', class: 'muted', text: 'No runs yet.' })));
       return;
     }
     for (const r of S.results) {
@@ -678,6 +734,7 @@
         el('td', { text: isFinite(r.cost) ? r.cost.toFixed(4) : '-' }),
         el('td', { text: isFinite(r.gap) ? r.gap.toFixed(3) + ' %' : '-' }),
         el('td', { text: r.wall.toFixed(2) + ' s' }),
+        el('td', { text: r.budget != null ? String(r.budget) : '-' }),
         el('td', { text: r.status, class: r.ok ? '' : 'bad' })));
     }
   }
@@ -725,16 +782,47 @@
     setProgress(0, plan.seeds.length);
     S.worker = new Worker('worker.js');
 
+    // Time-target mode: size the budget from short pilot runs on this device (same budget for every seed).
+    let budget = null;
+    let calMsg = '';
+    if (plan.timeMode) {
+      status('Calibrating: timing short runs on this device...');
+      const cal = await LLRPCalib.sizeBudget(async (b, to) => {
+        const rep = await callWorkerTimed('llrp_native', S.inst.text, plan.argsFor(plan.seeds[0], b), to);
+        return { seconds: rep.seconds || 0, timedOut: !!rep.timedOut };
+      }, {
+        targetSeconds: plan.target, defaultBudget: plan.defaultBudget,
+        isCancelled: () => S.cancelled,
+        onPilot: (b, s) => status('Calibrating: budget ' + b + ' took ' + s.toFixed(2) + ' s...'),
+      });
+      if (cal.tooSlow) {
+        if (S.worker) S.worker.terminate();
+        S.worker = null; S.pending = null; S.running = false;
+        setBusy(false);
+        status('Even the smallest run of this method takes about ' + (cal.minSeconds >= plan.target ? 'more than ' : '') + cal.minSeconds.toFixed(1) +
+          ' s on this instance, longer than the ' + plan.target + ' s target. Raise the time, choose another method, or use Fixed budget.', true);
+        return;
+      }
+      if (!cal.cancelled) {
+        budget = cal.budget;
+        calMsg = 'pilots ' + cal.pilots.map((p) => p[0] + ':' + p[1].toFixed(2) + 's').join(' ') + ', predicted ' + cal.predicted.toFixed(2) + ' s';
+        S.logs[0] += '# mode: time target ' + plan.target + ' s; budget ' + budget + ' (' + calMsg + ')\n';
+      }
+    } else if (plan.solver === 'llrp_native') {
+      budget = plan.fieldBudget;
+      S.logs[0] += '# mode: fixed budget ' + budget + '\n';
+    }
+
     const total = plan.seeds.length;
     for (let k = 0; k < total; k++) {
       if (S.cancelled) break;
       const seed = plan.seeds[k];
-      let args = plan.argsFor(seed);
+      let args = plan.argsFor(seed, plan.timeMode ? budget : null);
       if (plan.solver === 'llrp_fast') args = args.concat(['--out', '/r', '--out-level', '1']);
-      status('Running seed ' + seed + ' (' + (k + 1) + ' of ' + total + ')...');
+      status('Running seed ' + seed + ' (' + (k + 1) + ' of ' + total + ')' + (budget != null ? ', budget ' + budget : '') + '...');
       const reply = await callWorker(plan.solver, S.inst.text, args);
       if (S.cancelled) break;
-      const rec = scoreReply(reply, seed);
+      const rec = scoreReply(reply, seed, budget);
       S.results.push(rec);
       S.logs.push('=== seed ' + seed + ' ===\n$ ' + plan.solver + ' --instance <instance> ' + args.join(' ') + '\n' + (reply.output || '') + '\n');
       renderResults();
@@ -749,7 +837,7 @@
     if (S.cancelled) {
       status('Cancelled after ' + S.results.length + ' run(s). ' + summary(), false);
     } else {
-      status('Finished: ' + S.results.length + ' run(s). ' + summary(), false);
+      status('Finished: ' + S.results.length + ' run(s). ' + summary() + (plan.timeMode && budget != null ? ' Budget used: ' + budget + ' (enter it under Fixed budget to reproduce exactly).' : ''), false);
     }
     drawRouteMap(S.results);
     drawConvergence(S.results);
@@ -775,12 +863,13 @@
 
   function exportCSV() {
     const inst = S.inst.name;
-    const head = 'instance,algorithm,seed,cost,gap_percent,wall_seconds,status';
+    const head = 'instance,algorithm,seed,cost,gap_percent,wall_seconds,budget,status';
     const rows = S.results.map((r) => [
       inst, S.algo, r.seed,
       isFinite(r.cost) ? r.cost : '',
       isFinite(r.gap) ? r.gap.toFixed(6) : '',
       r.wall.toFixed(3),
+      r.budget != null ? r.budget : '',
       '"' + r.status.replace(/"/g, '""') + '"',
     ].join(','));
     download('llrp_results_' + inst.replace(/[^A-Za-z0-9_-]+/g, '_') + '.csv', [head].concat(rows).join('\n') + '\n', 'text/csv');
@@ -788,6 +877,7 @@
 
   // ---------- events ----------
   function bindEvents() {
+    $('mode-select').addEventListener('change', () => { applyMode(); updateEstimate(); });
     $('inst-select').addEventListener('change', (e) => {
       $('inst-file').value = '';
       setMsg('');
