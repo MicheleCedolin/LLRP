@@ -799,7 +799,7 @@
         if (S.worker) S.worker.terminate();
         S.worker = null; S.pending = null; S.running = false;
         setBusy(false);
-        status('Even the smallest run of this method takes about ' + (cal.minSeconds >= plan.target ? 'more than ' : '') + cal.minSeconds.toFixed(1) +
+        status('Even the smallest run of this method takes ' + (cal.minSeconds >= plan.target ? 'more than ' : 'about ') + cal.minSeconds.toFixed(1) +
           ' s on this instance, longer than the ' + plan.target + ' s target. Raise the time, choose another method, or use Fixed budget.', true);
         return;
       }
