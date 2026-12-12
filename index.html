@@ -29,6 +29,7 @@
     <a href="#sec-ls"><span>3</span> Operators</a>
     <a href="#h-run"><span>4</span> Run</a>
     <a href="#h-results"><span>5</span> Results</a>
+    <a href="#h-exact"><span>6</span> Exact</a>
   </nav>
 
   <section class="card hero" aria-labelledby="h-problem">
@@ -237,9 +238,45 @@
     <pre id="log" class="log" hidden></pre>
   </section>
 
+  <section class="card" id="ex-card" aria-labelledby="h-exact">
+    <div class="step"><span>6</span><h2 id="h-exact">Exact solution (small instances)</h2></div>
+    <p class="hint">For small instances the open HiGHS solver can prove the optimum of a mixed-integer model of the problem, or give a lower bound that no solution can beat. It runs in your browser like the heuristics. The model is described in <a href="learn.html#exact">Learn</a>.</p>
+    <div class="row run-row">
+      <label class="field"><span>Time limit (seconds)</span><input type="number" id="ex-secs" min="5" max="3600" value="300"></label>
+      <label class="ex-check"><input type="checkbox" id="ex-warm" checked> <span>Start from the best heuristic run</span></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="ex-solve" disabled>Solve exactly</button>
+      <button type="button" class="btn" id="ex-bound" disabled>Lower bound only</button>
+      <button type="button" class="btn" id="ex-stop" disabled>Stop</button>
+    </div>
+    <p id="ex-status" class="status" role="status" aria-live="polite"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Best solution</th><th>Lower bound</th><th>Gap</th><th>Best heuristic run vs. bound</th></tr></thead>
+        <tbody><tr><td id="ex-ub">–</td><td id="ex-lb">–</td><td id="ex-gap">–</td><td id="ex-heur">–</td></tr></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Convergence</h3>
+    <div id="ex-conv"></div>
+    <h3 class="sub">Routes of the exact solution</h3>
+    <p class="muted" id="ex-info"></p>
+    <div id="ex-map" hidden></div>
+    <div class="actions">
+      <button type="button" class="btn" id="ex-dlsol" disabled>Download solution</button>
+      <button type="button" class="btn" id="ex-lp" disabled>Download model (.lp)</button>
+      <button type="button" class="btn" id="ex-mps" disabled>Download model (.mps)</button>
+    </div>
+    <details>
+      <summary>Use your own solver</summary>
+      <p class="muted">Download the model as .lp or .mps, solve it with Gurobi, CPLEX, SCIP, HiGHS or another MIP solver, and load the solution file here (lines of <code>variable value</code>, as written by most solvers). The page rebuilds the routes and checks them.</p>
+      <label class="field"><span>Solution file (.sol, .txt)</span><input type="file" id="ex-solfile" accept=".sol,.txt" disabled></label>
+    </details>
+  </section>
+
   <section class="card about" aria-labelledby="h-about">
     <h2 id="h-about">About this solver</h2>
-    <p><strong>How it runs.</strong> The solver is written in C++ and compiled to WebAssembly, so it runs entirely in your browser; your instances and settings are never sent to a server. The page only reports a few anonymous counts (page opened, example tried, run started, run finished, file downloaded, app installed or opened) to <a href="https://www.goatcounter.com">GoatCounter</a>, an analytics service that does not track personal data. The same sources build the command-line binaries, and results are reproducible for a given seed on the same version.</p>
+    <p><strong>How it runs.</strong> The solver is written in C++ and compiled to WebAssembly, so it runs entirely in your browser; your instances and settings are never sent to a server. The page only reports a few anonymous counts (page opened, example tried, run started, run finished, exact solve or bound started, file downloaded, app installed or opened) to <a href="https://www.goatcounter.com">GoatCounter</a>, an analytics service that does not track personal data. The same sources build the command-line binaries, and results are reproducible for a given seed on the same version.</p>
     <p><strong>Gap.</strong> Gap to BKS is 100 × (cost − BKS) / BKS, using the best known solution in the instance file. Costs are total latency (the sum of customer arrival times).</p>
     <p><strong>Run mode.</strong> <em>Time target</em> (default) sizes the budget (restarts, iterations or generations) so that each run takes about the time you give: a few short pilot runs on your device set the budget, then every seed uses that same budget. Nothing is interrupted, so a run always ends with its best solution; the real time is usually within 20 % of the target, and some population methods finish earlier. <em>Fixed budget</em> uses the budget you enter in step 2, which gives exactly the same result for the same seed on any device. The budget used is shown in the results and in the CSV.</p>
     <p><strong>Estimated time.</strong> Estimates come from a fitted model on benchmark runs and are only indicative (roughly ±50 %); actual time depends on your device.</p>
@@ -254,6 +291,8 @@
 <script src="route-player.js?v=20261212"></script>
 <script src="fam-picker.js?v=20261212"></script>
 <script src="app.js?v=20261212c"></script>
+<script src="js/exact.js?v=20261212"></script>
+<script src="js/exact-ui.js?v=20261212"></script>
 <script src="pwa.js" data-app="LLRP Solver" data-key="llrp" data-nav="header nav"></script>
 <script data-goatcounter="https://michelecedolin.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

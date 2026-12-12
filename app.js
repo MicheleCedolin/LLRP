@@ -36,6 +36,7 @@
     results: [],
     logs: [],
   };
+  window.LLRPApp = { state: S, parseRoutes: (t, g) => parseRoutes(t, g) };   // for the exact-solution card (js/exact-ui.js)
 
   // ---------- small helpers ----------
   function el(tag, attrs, ...kids) {

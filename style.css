@@ -284,3 +284,9 @@ td.bad, td .bad { color: var(--bad); }
 .tpl-actions { gap: 10px; margin-bottom: 8px; }
 .tpl-tips { font-size: 13.5px; color: var(--muted); padding-left: 1.2rem; margin: 6px 0 12px; max-width: 78ch; }
 .tpl-tips code { font-size: 12.5px; }
+
+/* Exact-solution card (section 6) */
+.ex-check { display: flex; align-items: center; gap: .5rem; align-self: end; padding-bottom: .55rem; }
+#ex-conv svg, #ex-map svg { width: 100%; height: auto; display: block; }
+#ex-map { max-width: 640px; margin: .5rem 0; }
+#ex-card details { margin-top: 1rem; }
