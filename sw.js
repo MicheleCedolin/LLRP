@@ -8,13 +8,14 @@
 'use strict';
 // @@PRECACHE-BEGIN
 const PREFIX = "llrp-";
-const BUILD = 'e10e94cd9fbb';
+const BUILD = '8782195c458b';
 const FILES = [
   "app.js",
   "calib.js",
   "data/instances.json",
   "data/methods.json",
   "data/operators.json",
+  "fam-picker.js",
   "family.css",
   "fonts/LICENSE-LibreBaskerville.txt",
   "fonts/libre-baskerville-latin-700-normal.woff2",

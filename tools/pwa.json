@@ -9,6 +9,7 @@
   "route-player.js",
   "worker.js",
   "pwa.js",
+  "fam-picker.js",
   "style.css",
   "family.css",
   "fonts",

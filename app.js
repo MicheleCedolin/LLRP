@@ -779,7 +779,7 @@
     const idx = S.instances.findIndex((r) => r.name === 'Gaskell21-5');
     if (idx < 0) return;
     $('inst-file').value = ''; setMsg('');
-    $('inst-select').value = String(idx); selectInstanceRec(S.instances[idx]);
+    $('inst-select').value = String(idx); if (S.picker) S.picker.refresh(); selectInstanceRec(S.instances[idx]);
     selectAlgo('grasp');
     if (S.defaultPreset && $('preset-select').value !== S.defaultPreset) { $('preset-select').value = S.defaultPreset; applyPreset(S.defaultPreset); }
     $('mode-select').value = 'fixed'; applyMode();
@@ -936,7 +936,7 @@
         const r = parseInstance(String(reader.result));
         if (r.error) { setMsg(r.error, true); return; }
         const rec = Object.assign({ file: file.name }, r.rec);
-        selectInstanceRec(rec);
+        selectInstanceRec(rec); if (S.picker) { $('inst-select').value = ''; S.picker.refresh(); }
         setMsg('Loaded ' + file.name + ': ' + rec.n + ' customers, ' + rec.m + ' depots.', false);
       };
       reader.onerror = () => setMsg('Could not read the file.', true);
@@ -952,7 +952,7 @@
       const r = parseInstance(EXAMPLE_INST);
       if (r.error) { setMsg(r.error, true); return; }
       $('inst-file').value = '';
-      selectInstanceRec(Object.assign({ file: EXAMPLE_NAME + '.inst' }, r.rec));
+      selectInstanceRec(Object.assign({ file: EXAMPLE_NAME + '.inst' }, r.rec)); if (S.picker) { $('inst-select').value = ''; S.picker.refresh(); }
       setMsg('Loaded the example: ' + r.rec.n + ' customers, ' + r.rec.m + ' depots. Scroll down to choose a heuristic and run.', false);
     });
 
@@ -1010,13 +1010,17 @@
       return;
     }
     fillInstances();
+    // benchmark cards and table (fam-picker.js); they set #inst-select, whose change event loads the instance
+    if (window.FamPicker) S.picker = FamPicker.mount({ select: $('inst-select'), mount: $('inst-picker'),
+      sets: [{ id: 'prins', title: 'Prodhon set', cite: 'Prins et al.; see Learn, section 6.3' }, { id: 'tuzun', title: 'Tuzun and Burke set', cite: 'Tuzun and Burke 1999' }, { id: 'barreto', title: 'Barreto set', cite: 'Barreto et al. 2007' }],
+      items: S.instances.map((r, idx) => ({ value: String(idx), name: r.name, set: r.family, n: r.n, m: r.m, bks: r.bks })) });
     fillAlgorithms();
     fillLLRPOps();
     fillMetaOps();
     fillPresets();
     S.defaultPreset = $('preset-select').value;
     bindEvents();
-    $('inst-select').value = '0';
+    $('inst-select').value = '0'; if (S.picker) S.picker.refresh();
     selectInstanceRec(S.instances[0]);
     selectAlgo('grasp');
     status('Ready.');
