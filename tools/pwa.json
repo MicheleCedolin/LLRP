@@ -1,0 +1,22 @@
+{
+ "prefix": "llrp-",
+ "include": [
+  "index.html",
+  "learn.html",
+  "app.js",
+  "calib.js",
+  "learn.js",
+  "route-player.js",
+  "worker.js",
+  "pwa.js",
+  "style.css",
+  "family.css",
+  "fonts",
+  "vendor",
+  "wasm",
+  "data",
+  "manifest.webmanifest",
+  "icons"
+ ],
+ "skip": []
+}

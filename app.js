@@ -94,6 +94,7 @@
     return S.methods.find((m) => m.id === id);
   }
   function download(name, text, mime) {
+    track('download-llrp-' + (/template/.test(name) ? 'template' : /_log/.test(name) ? 'log' : name.split('.').pop()));
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = el('a', { href: url, download: name });
@@ -773,6 +774,7 @@
 
   /* "Try an example": Gaskell21-5, GRASP with its default budget, 3 seeds, then the replay of the best routes */
   async function tryExample() {
+    if (!S.running) track('example-llrp');
     if (S.running || !S.instances) return;
     const idx = S.instances.findIndex((r) => r.name === 'Gaskell21-5');
     if (idx < 0) return;
@@ -798,7 +800,9 @@
     $('bar').style.width = (total ? (100 * done / total) : 0) + '%';
   }
 
-  // Anonymous usage count (GoatCounter): only the event name is sent, never instances, settings or results.
+  // Anonymous usage counts (GoatCounter): only the event name is sent, never instances, settings or results.
+  // Events: solve-llrp (run started), solved-llrp (run finished, not cancelled), example-llrp (Try an example),
+  // download-llrp-<csv|log|template>; pwa.js adds install-llrp and open-app-llrp.
   function track(name) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) { /* counting is optional */ } }
 
   async function run() {
@@ -875,6 +879,7 @@
     if (S.cancelled) {
       status('Cancelled after ' + S.results.length + ' run(s). ' + summary(), false);
     } else {
+      if (S.results.length) track('solved-llrp');
       status('Finished: ' + S.results.length + ' run(s). ' + summary() + (plan.timeMode && budget != null ? ' Budget used: ' + budget + ' (enter it under Fixed budget to reproduce exactly).' : ''), false);
     }
     drawRouteMap(S.results);
