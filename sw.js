@@ -8,7 +8,7 @@
 'use strict';
 // @@PRECACHE-BEGIN
 const PREFIX = "llrp-";
-const BUILD = '8782195c458b';
+const BUILD = 'bdbeaa02c252';
 const FILES = [
   "app.js",
   "calib.js",
