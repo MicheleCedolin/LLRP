@@ -3,6 +3,7 @@
  "include": [
   "index.html",
   "learn.html",
+  "guide.html",
   "app.js",
   "calib.js",
   "learn.js",
