@@ -3,6 +3,9 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  /* a gap in percent with d decimals; a value that rounds to zero is shown as 0 (a best known value rounded to
+     2 decimals can put a run a hair below it, which would otherwise read -0.000 %) */
+  const pct = (v, d) => { const s = v.toFixed(d); return /^-0\.?0*$/.test(s) ? s.slice(1) : s; };
   const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
   // Operator presets: the operators each cited paper describes exactly (Learn page, section 6).
   // "All papers" is the union of those sets. Approximate counterparts (ds, oropt2) are not included.
@@ -323,7 +326,7 @@
     const useGap = isFinite(bks) && bks > 0;
     const val = (z) => (useGap ? Math.max(0.01, 100 * (z - bks) / bks) : z);
     const T = Math.max(1e-6, ...runs.map((r) => r.trace[r.trace.length - 1][0]));
-    const series = runs.map((r) => ({ seed: r.seed, pts: r.trace.map(([t, z]) => [t, val(z)]) }));
+    const series = runs.map((r) => ({ seed: r.seed, pts: r.trace.map(([t, z]) => [t, val(z)]), last: Math.min(...r.trace.map((p) => p[1])) }));
     const all = series.flatMap((x) => x.pts.map((p) => p[1]));
     const W = 480, H = 280, L = 58, R = 12, TP = 12, B = 34;
     let Y;
@@ -372,7 +375,7 @@
       const last = sr.pts[sr.pts.length - 1];
       d += 'H' + X(T).toFixed(1);
       const p = sv('path', { d, fill: 'none', class: 'conv-seed', 'stroke-width': 1.3 });
-      p.append(sv('title', {}, 'seed ' + sr.seed + ': final ' + (useGap ? last[1].toFixed(3) + ' %' : last[1].toFixed(4))));
+      p.append(sv('title', {}, 'seed ' + sr.seed + ': final ' + (useGap ? pct(100 * (sr.last - bks) / bks, 3) + ' %' : sr.last.toFixed(4))));
       svg.append(p);
     }
     // median over seeds on a fine time grid (only where at least half of the seeds have a value)
@@ -407,12 +410,12 @@
     if (lo <= 0) svg.append(sv('line', { x1: X(0), x2: X(0), y1: 16, y2: 60, class: 'map-ref' }), sv('text', { x: X(0) + 4, y: 14, class: 'map-lbl' }, 'BKS'));
     g.forEach((p, i) => {
       const dot = sv('circle', { cx: X(p.v).toFixed(1), cy: 46 - ((i % 3) - 1) * 7, r: 4, class: 'map-dot' });
-      dot.append(sv('title', {}, 'seed ' + p.seed + ': ' + p.v.toFixed(3) + ' %'));
+      dot.append(sv('title', {}, 'seed ' + p.seed + ': ' + pct(p.v, 3) + ' %'));
       svg.append(dot);
     });
     const vals = g.map((x) => x.v).sort((a, b) => a - b);
     const med = vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2;
-    svg.append(sv('line', { x1: X(med), x2: X(med), y1: 30, y2: 62, class: 'map-med' }), sv('text', { x: X(med), y: 76, 'text-anchor': 'middle', class: 'map-lbl' }, 'median ' + med.toFixed(2) + ' %'));
+    svg.append(sv('line', { x1: X(med), x2: X(med), y1: 30, y2: 62, class: 'map-med' }), sv('text', { x: X(med), y: 76, 'text-anchor': 'middle', class: 'map-lbl' }, 'median ' + pct(med, 2) + ' %'));
     box.append(svg);
   }
 
@@ -735,7 +738,7 @@
       tb.append(el('tr', {},
         el('td', { text: String(r.seed) }),
         el('td', { text: isFinite(r.cost) ? r.cost.toFixed(4) : '-' }),
-        el('td', { text: isFinite(r.gap) ? r.gap.toFixed(3) + ' %' : '-' }),
+        el('td', { text: isFinite(r.gap) ? pct(r.gap, 3) + ' %' : '-' }),
         el('td', { text: r.wall.toFixed(2) + ' s' }),
         el('td', { text: r.budget != null ? String(r.budget) : '-' }),
         el('td', { text: r.status, class: r.ok ? '' : 'bad' })));
@@ -750,7 +753,7 @@
     const mean = costs.reduce((a, b) => a + b, 0) / costs.length;
     const sd = costs.length > 1 ? Math.sqrt(costs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (costs.length - 1)) : 0;
     let s = 'Best ' + best.toFixed(4);
-    if (isFinite(S.inst.bks)) s += ' (gap ' + (100 * (best - S.inst.bks) / S.inst.bks).toFixed(3) + ' %)';
+    if (isFinite(S.inst.bks)) s += ' (gap ' + pct(100 * (best - S.inst.bks) / S.inst.bks, 3) + ' %)';
     s += ', mean ' + mean.toFixed(4) + ' +/- ' + sd.toFixed(4) + ' over ' + ok.length + ' run(s).';
     return s;
   }
