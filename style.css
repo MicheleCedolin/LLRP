@@ -290,3 +290,6 @@ td.bad, td .bad { color: var(--bad); }
 #ex-conv svg, #ex-map svg { width: 100%; height: auto; display: block; }
 #ex-map { max-width: 640px; margin: .5rem 0; }
 #ex-card details { margin-top: 1rem; }
+/* How to cite box */
+#cite .cite-ref a { overflow-wrap: anywhere; } #cite .cite-rel { margin: 4px 0 10px; padding-left: 20px; }
+#cite .cite-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

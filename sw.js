@@ -8,10 +8,11 @@
 'use strict';
 // @@PRECACHE-BEGIN
 const PREFIX = "llrp-";
-const BUILD = '58d77e201cf0';
+const BUILD = '7b3f1899d4b8';
 const FILES = [
   "app.js",
   "calib.js",
+  "data/cite.json",
   "data/instances.json",
   "data/methods.json",
   "data/operators.json",
@@ -26,6 +27,7 @@ const FILES = [
   "icons/icon.svg",
   "icons/maskable-512.png",
   "index.html",
+  "js/cite.js",
   "js/exact-ui.js",
   "js/exact-worker.js",
   "js/exact.js",
