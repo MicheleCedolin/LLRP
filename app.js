@@ -263,13 +263,13 @@
       const path = [d].concat(r.cust.map((c) => geo.customers[c])).concat([d]);
       const p = sv('path', {
         d: path.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(''),
-        fill: 'none', stroke: color[r.depot], 'stroke-width': 1.8, 'stroke-linejoin': 'round', 'stroke-opacity': 0.9,
+        fill: 'none', stroke: color[r.depot], 'stroke-width': 1.8, 'stroke-linejoin': 'round', 'stroke-opacity': 0.9, class: 'rp-static',
       });
       p.append(sv('title', {}, 'route ' + r.rid + ' from depot ' + (r.depot + 1) + ': ' + r.n + ' customers, load ' + r.load + ', latency ' + r.latency));
       svg.append(p);
     }
     geo.customers.forEach((c, i) => {
-      const dot = sv('circle', { cx: X(c[0]).toFixed(1), cy: Y(c[1]).toFixed(1), r: geo.customers.length > 120 ? 2.2 : 3, class: 'map-cust' });
+      const dot = sv('circle', { cx: X(c[0]).toFixed(1), cy: Y(c[1]).toFixed(1), r: geo.customers.length > 120 ? 2.2 : 3, class: 'map-cust rp-static' });
       dot.append(sv('title', {}, 'customer ' + (i + 1) + ', demand ' + c[2]));
       svg.append(dot);
     });
@@ -284,6 +284,7 @@
       if (open) svg.append(sv('text', { x: (X(d[0]) + 9).toFixed(1), y: (Y(d[1]) - 8).toFixed(1), class: 'map-lbl' }, String(i + 1)));
     });
     box.append(svg, el('p', { class: 'muted', text: 'Seed ' + best.seed + ' (lowest cost of ' + ok.length + ' successful run(s)). Filled squares are open depots, dashed squares are closed candidates.' }));
+    loadReplay(svg, routes, geo, color, X, Y);
     const head = el('tr', {}, ...['Route', 'Depot', 'Customers', 'Load', 'Latency', 'Length'].map((t) => el('th', { text: t })));
     const rows = routes.map((r) => el('tr', {},
       el('td', { text: String(r.rid) }), el('td', { text: String(r.depot + 1) }),
@@ -752,7 +753,43 @@
     return s;
   }
 
+  /* Route replay (route-player.js). Latency counts the time at which each customer is reached, so a vehicle's clock is the
+   * straight-line distance driven from its depot (unrounded); the routes are open: the drive back to the depot is not counted
+   * and is not replayed. Every vehicle leaves at time 0, so the replay shows who is served when. */
+  let replayDraw = null, autoplayNext = false;
+  const player = window.RoutePlayer ? RoutePlayer.controls($('route-play'), {
+    onFrame: (t, f, atEnd) => { if (replayDraw) replayDraw(f, atEnd); }, unit: 'time', fmt: (v) => v.toFixed(1),
+  }) : null;
+  function loadReplay(svg, routes, geo, color, X, Y) {
+    if (!player) return;
+    const tl = RoutePlayer.timeline(routes.map((r) => ({
+      pts: [geo.depots[r.depot]].concat(r.cust.map((c) => geo.customers[c])).map((p) => [p[0], p[1]]),
+      close: false, color: color[r.depot], label: 'route ' + r.rid, ids: [null].concat(r.cust.map((c) => c + 1)),
+    })));
+    replayDraw = RoutePlayer.svgLayer(svg, X, Y, { labels: true, maxLabels: 40, fmt: (v) => v.toFixed(1) });
+    if (autoplayNext && !S.running) { autoplayNext = false; player.load(tl, 0); setTimeout(() => player.play(true), 300); } else player.load(tl);
+  }
+  function clearReplay() { if (player) player.load(null); replayDraw = null; }
+
+  /* "Try an example": Gaskell21-5, GRASP with its default budget, 3 seeds, then the replay of the best routes */
+  async function tryExample() {
+    if (S.running || !S.instances) return;
+    const idx = S.instances.findIndex((r) => r.name === 'Gaskell21-5');
+    if (idx < 0) return;
+    $('inst-file').value = ''; setMsg('');
+    $('inst-select').value = String(idx); selectInstanceRec(S.instances[idx]);
+    selectAlgo('grasp');
+    if (S.defaultPreset && $('preset-select').value !== S.defaultPreset) { $('preset-select').value = S.defaultPreset; applyPreset(S.defaultPreset); }
+    $('mode-select').value = 'fixed'; applyMode();
+    $('first-seed').value = '1'; $('seeds').value = '3'; updateEstimate();
+    autoplayNext = true;
+    await run();
+    autoplayNext = false;
+    $('route-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function setBusy(busy) {
+    $('try-ex').disabled = busy;
     $('run-btn').disabled = busy;
     $('cancel-btn').disabled = !busy;
   }
@@ -777,6 +814,7 @@
       '\n# algorithm: ' + (S.algo === 'llrp_fast' ? 'llrp_fast' : S.algo) + '\n';
     S.logs = [instLine];
     setBusy(true);
+    clearReplay();
     renderResults();
     $('log').hidden = true;
     setProgress(0, plan.seeds.length);
@@ -929,6 +967,7 @@
     $('preset-select').addEventListener('change', (e) => applyPreset(e.target.value));
 
     $('run-btn').addEventListener('click', run);
+    $('try-ex').addEventListener('click', tryExample);
     $('cancel-btn').addEventListener('click', cancel);
     $('csv-btn').addEventListener('click', exportCSV);
     $('log-btn').addEventListener('click', () => download('llrp_solver_log.txt', S.logs.join('\n'), 'text/plain'));
@@ -970,6 +1009,7 @@
     fillLLRPOps();
     fillMetaOps();
     fillPresets();
+    S.defaultPreset = $('preset-select').value;
     bindEvents();
     $('inst-select').value = '0';
     selectInstanceRec(S.instances[0]);

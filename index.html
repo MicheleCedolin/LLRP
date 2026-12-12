@@ -6,7 +6,7 @@
 <title>LLRP Solver</title>
 <link rel="stylesheet" href="style.css?v=20261118b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%238a2b1c'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Libre Baskerville,Baskerville,Georgia,Times New Roman,serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMC%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="family.css?v=20261212b">
+<link rel="stylesheet" href="family.css?v=20261212c">
 </head>
 <body>
 <div class="fam-bar"><div class="fam-in"><a class="fam-home" href="https://michelecedolin.com/"><span class="fam-mono" aria-hidden="true">MC</span>Michele Cedolin</a><span class="fam-desk">Research software</span><div class="fam-apps" role="navigation" aria-label="Other tools"><a href="https://michelecedolin.com/VRP-Learn/">VRP-Learn</a><a href="https://michelecedolin.com/forecast-studio/">Forecast Studio</a><a href="index.html" aria-current="page">LLRP Solver</a></div></div></div>
@@ -203,6 +203,7 @@
     <div class="actions">
       <button type="button" class="btn primary" id="run-btn">Run</button>
       <button type="button" class="btn" id="cancel-btn" disabled>Cancel</button>
+      <button type="button" class="fam-try" id="try-ex" title="Loads Gaskell21-5 (21 customers, 5 possible depots), runs GRASP for 3 seeds with the default budget and replays the best routes with arrival times">Try an example</button>
       <span id="status" class="status" role="status" aria-live="polite"></span>
     </div>
     <div class="progress" aria-hidden="true"><div id="bar"></div></div>
@@ -218,6 +219,7 @@
     </figure>
     <h3 class="sub">Routes of the best run</h3>
     <div id="route-map"></div>
+    <div id="route-play" hidden></div>
     <div id="route-table"></div>
     <h3 class="sub">Convergence</h3>
     <div id="conv-chart"></div>
@@ -248,7 +250,8 @@
 <div class="fam-foot"><span class="fam-mono" aria-hidden="true">MC</span><span>Research software by <a href="https://michelecedolin.com/">Michele Cedolin</a></span><span class="fam-links"><a href="index.html">Solver</a><a href="learn.html">Learn</a><a href="https://github.com/MicheleCedolin/LLRP">GitHub</a><a href="https://michelecedolin.com/">michelecedolin.com</a></span><span class="fam-contact">More questions? <a href="mailto:contact@michelecedolin.com">contact@michelecedolin.com</a></span></div>
 
 <script src="calib.js?v=20261122"></script>
-<script src="app.js?v=20261122"></script>
+<script src="route-player.js?v=20261212"></script>
+<script src="app.js?v=20261212"></script>
 <script data-goatcounter="https://michelecedolin.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
