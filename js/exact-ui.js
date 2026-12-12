@@ -121,6 +121,9 @@
   $('ex-dlsol').addEventListener('click', () => { if (!best) return;
     const lines = best.routes.map((r, k) => 'Route ' + (k + 1) + ' (depot ' + (r.depot + 1) + '): ' + r.customers.map(j => j + 1).join(' ') + '  latency ' + r.latency.toFixed(4));
     download(base() + '.exact.sol', lines.join('\n') + '\nTotal latency ' + best.objective.toFixed(4) + '\n# ' + (result && result.proven ? 'optimal (proven by HiGHS)' : 'best found; lower bound ' + (isFinite(lb) ? lb.toFixed(4) : '-')) + '\n'); });
+  /* read by the PDF report (app.js): what this card shows now, or null before any exact run */
+  window.LLRPExactState = () => (best || isFinite(lb) ? { instance: rec && rec.name, best: best ? best.objective : null, feasible: best ? !(best.violations && best.violations.length) : null,
+    lb: isFinite(lb) ? lb : null, proven: !!(result && result.proven), kind: result ? result.kind : busy ? 'running' : 'file', status: result ? result.status : '', seconds: result ? result.seconds : null, nodes: result ? result.nodes : null, running: busy } : null);
   $('ex-solfile').addEventListener('change', async () => {
     const f = $('ex-solfile').files[0]; if (!f || !I) return;
     try { const r = X.solutionFromFile(I, X.model(I), await f.text()); stop(true); result = null; hist = []; lb = -Infinity; best = r.sol;

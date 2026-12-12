@@ -803,7 +803,7 @@
 
   // Anonymous usage counts (GoatCounter): only the event name is sent, never instances, settings or results.
   // Events: solve-llrp (run started), solved-llrp (run finished, not cancelled), example-llrp (Try an example),
-  // download-llrp-<csv|log|template>; pwa.js adds install-llrp and open-app-llrp.
+  // download-llrp-<csv|pdf|log|template>; pwa.js adds install-llrp and open-app-llrp.
   function track(name) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) { /* counting is optional */ } }
 
   async function run() {
@@ -818,6 +818,11 @@
       ', BKS=' + (isFinite(S.inst.bks) ? S.inst.bks : 'not given') + ')\n# solver: ' + plan.solver +
       '\n# algorithm: ' + (S.algo === 'llrp_fast' ? 'llrp_fast' : S.algo) + '\n';
     S.logs = [instLine];
+    const isFast = S.algo === 'llrp_fast', optText = (id) => { const o = $(id).selectedOptions && $(id).selectedOptions[0]; return o ? o.textContent : ''; };
+    S.runInfo = { algo: S.algo, label: isFast ? S.llrp.label : (methodById(S.algo) || {}).label || S.algo, seeds: plan.seeds.slice(), timeMode: !!plan.timeMode, target: plan.target,
+      timeLimit: isFast ? Number($('time-limit').value) : null, descent: isFast ? '' : optText('descent-select'), preset: isFast ? '' : optText('preset-select'),
+      ops: (isFast ? S.opChecks : S.metaChecks).filter((c) => c.input.checked).map((c) => c.id), budgetLabel: isFast ? '' : ((methodById(S.algo) || {}).budget || {}).label || 'Budget',
+      budget: null, args: null };
     setBusy(true);
     clearReplay();
     renderResults();
@@ -861,6 +866,7 @@
       if (S.cancelled) break;
       const seed = plan.seeds[k];
       let args = plan.argsFor(seed, plan.timeMode ? budget : null);
+      if (k === 0) { S.runInfo.args = args.slice(); S.runInfo.budget = budget; }
       if (plan.solver === 'llrp_fast') args = args.concat(['--out', '/r', '--out-level', '1']);
       status('Running seed ' + seed + ' (' + (k + 1) + ' of ' + total + ')' + (budget != null ? ', budget ' + budget : '') + '...');
       const reply = await callWorker(plan.solver, S.inst.text, args);
@@ -887,6 +893,7 @@
     drawConvergence(S.results);
     const has = S.results.length > 0;
     $('csv-btn').disabled = !has;
+    $('pdf-btn').disabled = !has;
     $('log-btn').disabled = !has;
     const logEl = $('log');
     logEl.textContent = S.logs.join('\n');
@@ -918,6 +925,67 @@
     ].join(','));
     download('llrp_results_' + inst.replace(/[^A-Za-z0-9_-]+/g, '_') + '.csv', [head].concat(rows).join('\n') + '\n', 'text/csv');
   }
+
+  /* One-page PDF report (js/report-pdf.js): settings, best routes, convergence, runs, exact result, how to repeat and cite.
+   * The page build is the hash in the name of the offline cache (sw.js); empty when the page runs without it. */
+  const pageBuild = async () => { try { const k = (await caches.keys()).filter((n) => /^llrp-[0-9a-f]{12}$/.test(n)); return k.length === 1 ? k[0].slice(5) : ''; } catch (e) { return ''; } };
+  let citeJson = null;
+  async function buildReport() {
+    const P = window.ReportPDF, I = S.inst, info = S.runInfo || { label: S.algo, seeds: S.results.map((r) => r.seed), ops: [] }, R = S.results.slice();
+    const ok = R.filter((r) => r.ok && isFinite(r.cost)), bks = I.bks, hasBks = isFinite(bks) && bks > 0, geo = I.geo;
+    const f = (v, d) => (v === undefined || v === null || !isFinite(v) ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+    const g = (v) => (isFinite(v) ? f(Math.abs(v) < 5e-4 ? 0 : v, 3) + ' %' : '–');   // a best known value rounded to 2 decimals can give -0.000 %
+    let best = null; for (const r of ok) if (!best || r.cost < best.cost) best = r;
+    if (citeJson === null) { try { citeJson = await fetch('data/cite.json').then((r) => r.json()); } catch (e) { citeJson = {}; } }
+    const build = await pageBuild(), sd = info.seeds;
+    const seeds = sd.length > 1 ? sd[0] + '–' + sd[sd.length - 1] + ' (' + sd.length + ' runs)' : sd[0] + ' (1 run)';
+    const effort = info.algo === 'llrp_fast' ? info.timeLimit + ' s per run' : info.timeMode ? 'time target ' + info.target + ' s; ' + info.budgetLabel.toLowerCase() + ' ' + (info.budget != null ? info.budget : '–') + ' (calibrated)' : info.budgetLabel + ' ' + (info.budget != null ? info.budget : '–');
+    const meta = [['Instance', I.name], ['Customers / depots', I.n + ' / ' + I.m], ['Vehicles / open depots', (I.Nv != null ? I.Nv : '–') + ' / ' + (I.Ng != null ? I.Ng : '–')],
+      ['Vehicle capacity', I.Q != null ? String(I.Q) : '–'], ['Best known value', hasBks ? f(bks, 2) : 'none given'], ['Method', info.label]];
+    if (info.algo !== 'llrp_fast') meta.push(['Operators / descent', (info.preset || 'own list') + ' · ' + (info.descent || '–')]);
+    meta.push(['Effort', effort], ['Seeds', seeds], ['Page build', build || 'not recorded']);
+    let summary = 'No run finished successfully.';
+    if (ok.length) { const c = ok.map((r) => r.cost), m = c.reduce((a, b) => a + b, 0) / c.length, s = c.length > 1 ? Math.sqrt(c.reduce((a, b) => a + (b - m) * (b - m), 0) / (c.length - 1)) : 0;
+      summary = 'Best total latency ' + f(best.cost, 4) + (hasBks ? ' (gap ' + g(100 * (best.cost - bks) / bks) + ')' : '') + ' · mean ' + f(m, 4) + ' ± ' + f(s, 4) + ' (sd) over ' + ok.length + ' of ' + R.length + ' runs'; }
+    const rep = { title: 'LLRP Solver – run report', subtitle: 'Made on ' + P.stamp() + ' · ' + (citeJson.url || location.href.split(/[?#]/)[0]).replace(/^https?:\/\//, ''), meta, summary,
+      author: 'Michele Cedolin', creator: 'LLRP Solver', cite: P.citeFrom(citeJson.show ? citeJson : null),
+      footer: 'Made in your browser by LLRP Solver; the instance and the settings did not leave this device.' };
+    const routes = best && geo ? parseRoutes(best.routes, geo) : [];
+    if (routes.length) {
+      const color = {}; routes.forEach((r) => { if (!(r.depot in color)) color[r.depot] = ROUTE_PAL[Object.keys(color).length % ROUTE_PAL.length]; });
+      rep.map = { title: 'Routes of the best run (seed ' + best.seed + ')', caption: Object.keys(color).length + ' open depot(s), ' + routes.length + ' route(s), one colour per depot. Routes are open: the drive back to the depot is not counted.',
+        customers: geo.customers.map((c) => [c[0], c[1]]), depots: geo.depots.map((d, i) => ({ x: d[0], y: d[1], open: i in color, color: color[i] })),
+        routes: routes.map((r) => ({ pts: [geo.depots[r.depot]].concat(r.cust.map((c) => geo.customers[c])).map((p) => [p[0], p[1]]), color: color[r.depot] })) };
+    }
+    const runs = ok.filter((r) => r.trace && r.trace.length);
+    if (runs.length) {
+      const val = (z) => (hasBks ? Math.max(0.01, 100 * (z - bks) / bks) : z), T = Math.max(...runs.map((r) => r.trace[r.trace.length - 1][0]));
+      const ser = (r, color, width) => { let m = Infinity; return { pts: r.trace.map(([t, z]) => [t, val((m = Math.min(m, z)))]), color, width, extendTo: T }; };
+      rep.chart = { title: 'Convergence', caption: (runs.length > 1 ? 'Best value so far in each run; seed ' + best.seed + ' in colour.' : 'Best value so far.') + (hasBks ? ' Gap on a log scale, floored at 0.01 %.' : ''),
+        xLabel: 'time (s)', yLabel: hasBks ? 'gap to best known (%)' : 'best total latency so far', logY: hasBks,
+        series: runs.filter((r) => r !== best).map((r) => ser(r, '#A9A9A9', 0.6)).concat(runs.includes(best) ? [ser(best, '#8A1C2B', 1.4)] : []) };
+    }
+    rep.table = { title: 'Runs', head: ['Seed', 'Total latency', 'Gap', 'Wall time', 'Budget', 'Status'], align: ['r', 'r', 'r', 'r', 'r', 'l'], widths: [0.8, 1.6, 1.1, 1.1, 1, 2.4], best: R.indexOf(best),
+      rows: R.map((r) => [r.seed, f(r.cost, 4), g(r.gap), f(r.wall, 2) + ' s', r.budget != null ? String(r.budget) : '–', r.status]) };
+    rep.blocks = [];
+    const ex = window.LLRPExactState ? window.LLRPExactState() : null;
+    if (ex && ex.instance === I.name && !ex.running) {
+      const line = ex.kind === 'bound' ? 'Lower bound of the linear relaxation ' + f(ex.lb, 2) + ' (' + f(ex.seconds, 1) + ' s): every solution has at least this total latency.'
+        : ex.kind === 'mip' ? (ex.proven ? 'Optimal total latency ' + f(ex.best, 2) + ', proven in ' + f(ex.seconds, 1) + ' s (' + ex.nodes + ' branch-and-bound nodes).' : ex.best !== null ? 'Best ' + f(ex.best, 2) + ', lower bound ' + (ex.lb !== null ? f(ex.lb, 2) : '–') + (ex.lb ? ', gap ' + f(100 * (ex.best - ex.lb) / ex.best, 2) + ' %' : '') + ' (stopped at the ' + ex.status + ', ' + f(ex.seconds, 1) + ' s).' : 'No solution found (' + ex.status + ').')
+        : ex.best !== null ? 'Solution read from a file: total latency ' + f(ex.best, 2) + ', ' + (ex.feasible ? 'feasible' : 'not feasible') + '.' : '';
+      if (line) rep.blocks.push({ title: 'Exact solution (HiGHS in the browser)', lines: [line] });
+    }
+    if (info.args) rep.blocks.push({ title: 'Settings', lines: [(info.algo === 'llrp_fast' ? 'Solver llrp_fast' : 'Solver llrp_native') + ', arguments for seed ' + sd[0] + ': ' + info.args.join(' ') + (sd.length > 1 ? ' (the other seeds change only --seed).' : '')] });
+    rep.blocks.push({ title: 'Repeat this run', lines: [info.algo === 'llrp_fast' ? 'Choose the same method, operators, time limit and seeds. With a time limit the number of iterations depends on the speed of the device, so another device can give other values.'
+      : info.timeMode ? 'Enter the calibrated budget under Fixed budget with the same method, operators and seeds: a fixed budget gives the same values again.' : 'The same method, operators, budget and seeds give the same values again.'] });
+    return rep;
+  }
+  async function exportPDF() {
+    if (!S.results.length || !window.ReportPDF) return;
+    const rep = await buildReport(), bytes = window.ReportPDF.build(rep);
+    download('llrp_report_' + S.inst.name.replace(/[^A-Za-z0-9_-]+/g, '_') + '.pdf', bytes, 'application/pdf');
+  }
+  window.LLRPApp.buildReport = buildReport;
 
   // ---------- events ----------
   function bindEvents() {
@@ -976,6 +1044,7 @@
     $('try-ex').addEventListener('click', tryExample);
     $('cancel-btn').addEventListener('click', cancel);
     $('csv-btn').addEventListener('click', exportCSV);
+    $('pdf-btn').addEventListener('click', exportPDF);
     $('log-btn').addEventListener('click', () => download('llrp_solver_log.txt', S.logs.join('\n'), 'text/plain'));
 
     document.addEventListener('input', updateEstimate);
