@@ -1,0 +1,16 @@
+{
+  "upload_type": "software",
+  "title": "LLRP Solver: latency location-routing heuristics in the browser",
+  "creators": [
+    { "name": "Cedolin, Michele", "orcid": "0000-0003-2397-0010" }
+  ],
+  "description": "<p>LLRP Solver is a free web application for the latency location-routing problem (LLRP) that runs entirely in the browser, with nothing to install and nothing uploaded. The problem asks which depots to open (at most p) and how to route vehicles from them to customers so that the sum of customer arrival times is as small as possible; routes are open. The app offers 19 metaheuristics with local-search operators (C++ compiled to WebAssembly), 76 built-in benchmark instances (Tuzun-Burke, Prodhon, Barreto) with best known solutions, route and convergence views, and a Learn page with the model, the operators and the literature.</p><p>Live version: <a href=\"https://michelecedolin.github.io/LLRP/\">michelecedolin.github.io/LLRP</a>. This record contains the published web application (branch gh-pages): HTML, JavaScript, CSS, WebAssembly and benchmark data. The research code (C++ engine, experiments) is in the repository Latency-Location-Routing-Problem.</p>",
+  "license": "MIT",
+  "notes": "Code and text: MIT licence. Bundled third-party components keep their licences: KaTeX (MIT), the Emscripten runtime and musl libc (MIT) and LLVM libc++ (Apache-2.0 with LLVM exceptions); see THIRD_PARTY_NOTICES.md. The bundled benchmark instances and best known solutions come from the published work of other researchers and are not covered by the MIT licence; see DATA.md.",
+  "keywords": ["latency location-routing problem", "location-routing", "metaheuristics", "combinatorial optimization", "WebAssembly", "education"],
+  "related_identifiers": [
+    { "identifier": "https://github.com/MicheleCedolin/Latency-Location-Routing-Problem", "relation": "isSupplementedBy", "resource_type": "software" },
+    { "identifier": "https://michelecedolin.github.io/LLRP/", "relation": "isDocumentedBy", "resource_type": "other" },
+    { "identifier": "10.1016/j.ejor.2016.05.048", "relation": "references", "scheme": "doi", "resource_type": "publication-article" }
+  ]
+}
