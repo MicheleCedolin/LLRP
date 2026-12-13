@@ -1,0 +1,66 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.560
+Welcome to LLRP Solver.
+
+2
+00:00:02.640 --> 00:00:05.040
+In the latency location-routing problem,
+
+3
+00:00:05.120 --> 00:00:07.520
+depots are opened and routes are planned
+
+4
+00:00:07.600 --> 00:00:11.920
+so that the sum of the customers' arrival times is as small as possible.
+
+5
+00:00:12.040 --> 00:00:14.720
+Choose an instance, or load your own data;
+
+6
+00:00:14.800 --> 00:00:17.280
+the page shows what the file should look like.
+
+7
+00:00:17.360 --> 00:00:20.400
+Choose a heuristic and its local search operators,
+
+8
+00:00:20.480 --> 00:00:23.200
+check the estimated time, and press Run.
+
+9
+00:00:23.240 --> 00:00:26.480
+The results compare every run with the best-known value,
+
+10
+00:00:26.560 --> 00:00:29.440
+and the routes of the best run replay on the map.
+
+11
+00:00:29.520 --> 00:00:34.840
+For small instances, the exact solution card proves the optimum with HiGHS,
+
+12
+00:00:35.040 --> 00:00:37.680
+or exports the model for your own solver.
+
+13
+00:00:37.880 --> 00:00:40.800
+Download a CSV file or a PDF report,
+
+14
+00:00:40.880 --> 00:00:42.640
+read the methods on the Learn page,
+
+15
+00:00:42.720 --> 00:00:44.400
+and copy the citation.
+
+16
+00:00:44.480 --> 00:00:47.920
+LLRP Solver, at michelecedolin.com.
+

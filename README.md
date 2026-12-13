@@ -14,12 +14,14 @@ The solvers are written in C++ and compiled to WebAssembly, so everything runs l
 - Pick one of 19 metaheuristics and the local-search operators, set seeds and a time limit, and see the gap to the best known solution, the routes and the convergence.
 - Read the Learn page for the problem definition, the mathematical model, the operators and the literature.
 
-## Branches
+## Branches and source layout
 
 | Branch | Content |
 |---|---|
-| `main` | this README, `LICENSE`, `CITATION.cff`, `DATA.md` (data sources), `THIRD_PARTY_NOTICES.md` |
-| `gh-pages` | the published site: HTML, JavaScript, CSS, WebAssembly and benchmark data |
+| `main` | the complete source of the web app (this tree) plus `README.md`, `LICENSE`, `CITATION.cff`, `DATA.md`, `THIRD_PARTY_NOTICES.md`. This is the branch that releases (and the Zenodo archive) are taken from. |
+| `gh-pages` | the deployed copy of the same site, served by GitHub Pages at the address above. |
+
+Main source files: `index.html`, `app.js`, `worker.js` (user interface and solver jobs), `learn.html` / `learn.js` (Learn page), `guide.html`, `js/` (exact-solution card, HiGHS WebAssembly, PDF report), `data/` (76 benchmark instances, method and operator tables), `wasm/` (prebuilt WebAssembly solvers), `sw.js`, `manifest.webmanifest` and `pwa.js` (installable app), `tests/`, `tools/`.
 
 ## Related repository
 
