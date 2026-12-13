@@ -1,0 +1,12 @@
+{
+ "show": true,
+ "_note": "How to cite box on both pages (js/cite.js). Fill doi (e.g. a Zenodo DOI) and version once there is a release; empty fields are left out.",
+ "authors": ["Cedolin, Michele"],
+ "title": "LLRP Solver: latency location-routing heuristics in the browser",
+ "year": 2026,
+ "version": "",
+ "doi": "",
+ "url": "https://michelecedolin.com/LLRP/",
+ "intro": "If you use this solver in your work, please cite it, and also the papers and the benchmark data sources listed on the Learn page:",
+ "related": [{"label": "Source code", "url": "https://github.com/MicheleCedolin/LLRP"}]
+}

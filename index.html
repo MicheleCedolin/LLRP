@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLRP Solver</title>
+<link rel="stylesheet" href="style.css?v=20261212">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%238a2b1c'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Libre Baskerville,Baskerville,Georgia,Times New Roman,serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="family.css?v=20261212f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1b1a17">
+</head>
+<body>
+<div class="fam-bar"><div class="fam-in"><a class="fam-home" href="https://michelecedolin.com/"><span class="fam-mono" aria-hidden="true">MC</span>Michele Cedolin</a><span class="fam-desk">Research software</span><div class="fam-apps" role="navigation" aria-label="Other tools"><a href="https://michelecedolin.com/VRP-Learn/">VRP Solver</a><a href="https://michelecedolin.com/CLRP/">CLRP Solver</a><a href="https://michelecedolin.com/forecast-studio/">Forecast Studio</a><a href="index.html" aria-current="page">LLRP Solver</a></div></div></div>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav"><a href="index.html" aria-current="page">Solver</a><a href="learn.html">Learn</a><a href="guide.html">Guide</a></nav>
+    <h1 class="fam-name"><svg class="fam-mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15 L5 9 L4 3.5 M14 15 L18.5 10 L21 5.5"/><circle cx="4" cy="3.5" r="1.3" fill="currentColor"/><circle cx="21" cy="5.5" r="1.3" fill="currentColor"/><rect class="d" x="9.5" y="13.5" width="5" height="5"/></svg>LLRP Solver</h1>
+    <p class="lede">Run latency location-routing heuristics in your browser. No installation, no Python, no R.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <nav class="steps-nav" aria-label="Solver steps">
+    <a href="#sec-instance"><span>1</span> Instance</a>
+    <a href="#h-algo"><span>2</span> Heuristic</a>
+    <a href="#sec-ls"><span>3</span> Operators</a>
+    <a href="#h-run"><span>4</span> Run</a>
+    <a href="#h-results"><span>5</span> Results</a>
+    <a href="#h-exact"><span>6</span> Exact</a>
+  </nav>
+
+  <section class="card hero" aria-labelledby="h-problem">
+    <h2 id="h-problem">The problem in one picture</h2>
+    <figure class="fig">
+      <svg class="anim" viewBox="0 0 640 230" role="img" aria-labelledby="hero-t">
+        <title id="hero-t">Two depots serve customers along routes; each customer's latency is its arrival time.</title>
+        <rect x="26" y="46" width="30" height="30" fill="#1b2430"/>
+        <rect x="26" y="166" width="30" height="30" fill="#1b2430"/>
+        <text x="41" y="34" font-size="12" text-anchor="middle" fill="currentColor">depot A</text>
+        <text x="41" y="220" font-size="12" text-anchor="middle" fill="currentColor">depot B</text>
+        <path pathLength="1" d="M56,61 L170,40 L290,78 L392,46" fill="none" stroke="#1f5f8b" stroke-width="3" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" values="1;0;0;1" keyTimes="0;.45;.85;1" dur="7s" repeatCount="indefinite"/></path>
+        <path pathLength="1" d="M56,181 L178,160 L300,190 L410,160" fill="none" stroke="#c2410c" stroke-width="3" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" values="1;0;0;1" keyTimes="0;.45;.85;1" dur="7s" begin="-2s" repeatCount="indefinite"/></path>
+        <g fill="#1f5f8b"><circle cx="170" cy="40" r="7"/><circle cx="290" cy="78" r="7"/><circle cx="392" cy="46" r="7"/></g>
+        <g fill="#c2410c"><circle cx="178" cy="160" r="7"/><circle cx="300" cy="190" r="7"/><circle cx="410" cy="160" r="7"/></g>
+        <g font-size="12" fill="currentColor">
+          <text x="170" y="24" text-anchor="middle">t=4</text>
+          <text x="290" y="64" text-anchor="middle">t=11</text>
+          <text x="392" y="30" text-anchor="middle">t=19</text>
+          <text x="178" y="146" text-anchor="middle">t=5</text>
+          <text x="300" y="212" text-anchor="middle">t=13</text>
+          <text x="410" y="146" text-anchor="middle">t=22</text>
+        </g>
+        <text x="440" y="60" font-size="13" fill="currentColor">Objective: sum of all</text>
+        <text x="440" y="80" font-size="13" fill="currentColor">customer arrival times</text>
+        <text x="440" y="108" font-size="13" fill="currentColor">= 4+11+19+5+13+22</text>
+        <text x="440" y="136" font-size="12" fill="currentColor">Moving a customer early shifts</text>
+        <text x="440" y="152" font-size="12" fill="currentColor">the arrival of everyone after it.</text>
+      </svg>
+      <figcaption>Blue and orange routes start at their depots. Numbers are arrival times (latency), not distances. At most p depots may be open.</figcaption>
+    </figure>
+    <div class="problem-lead">
+      <p><strong>Decision.</strong> Which depots to open (at most p), and which customers each vehicle serves in which order.</p>
+      <p><strong>Objective.</strong> Minimise total latency, the sum of customer arrival times.</p>
+      <p><strong>Constraints.</strong> Vehicle capacity Q; each customer is visited once.</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-instance" aria-labelledby="h-instance">
+    <div class="step"><span>1</span><h2 id="h-instance">Choose an instance</h2></div>
+    <p class="hint">Choose a built-in benchmark or upload your own instance file. Built-in instances carry their best known solution (BKS), which the gap uses.</p>
+    <div id="inst-picker" aria-label="Built-in benchmarks"></div>
+    <select id="inst-select" aria-label="Built-in instance" hidden></select>
+    <div class="row">
+      <label class="field">
+        <span>Or upload your own (.inst)</span>
+        <input type="file" id="inst-file" accept=".inst,text/plain">
+      </label>
+    </div>
+    <details class="tpl" id="tpl">
+      <summary>Using your own data? What the file should look like</summary>
+      <p>Use one plain-text file with the extension <code>.inst</code>. It has three parts: a header with the problem settings, the candidate depots and the customers. Distances are computed from the coordinates (Euclidean, not rounded), so no distance matrix is needed. Routes are open: a vehicle does not return to its depot.</p>
+      <div class="tpl-scroll">
+        <table class="tpl-table">
+          <thead><tr><th>Line</th><th>Meaning</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code> <em>text</em></td><td>A label for your instance</td><td>optional</td></tr>
+            <tr><td><code>n</code> <em>number</em></td><td>Number of customers</td><td>required</td></tr>
+            <tr><td><code>m</code> <em>number</em></td><td>Number of candidate depots</td><td>required</td></tr>
+            <tr><td><code>Q</code> <em>number</em></td><td>Vehicle capacity, in the same unit as the demands</td><td>required</td></tr>
+            <tr><td><code>Nv</code> <em>number</em></td><td>Number of vehicles available (maximum number of routes)</td><td>required</td></tr>
+            <tr><td><code>Ng</code> <em>number</em></td><td>Maximum number of depots that may be open</td><td>required</td></tr>
+            <tr><td><code>bks</code> <em>number</em></td><td>Best known total latency, if you have one; used for the gap</td><td>optional</td></tr>
+            <tr><td><code>depots</code></td><td>Then <em>m</em> lines, one per depot: <code>x y</code></td><td>required</td></tr>
+            <tr><td><code>customers</code></td><td>Then <em>n</em> lines, one per customer: <code>x y demand</code></td><td>required</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tpl-label">Example: 8 customers, 3 candidate depots, 3 vehicles, at most 2 open depots</p>
+      <pre class="tpl-example" id="tpl-example" aria-label="Example instance file"></pre>
+      <div class="row tpl-actions">
+        <button type="button" class="btn" id="tpl-download">Download this template (.inst)</button>
+        <button type="button" class="btn ghost" id="tpl-use">Load this example</button>
+      </div>
+      <ul class="tpl-tips">
+        <li>Coordinates and demands may be whole numbers or decimals, in any unit. Customers and depots are numbered 1, 2, &hellip; in the order you list them.</li>
+        <li>Values can be separated by spaces or tabs, so columns copied from a spreadsheet can be pasted straight into the file.</li>
+        <li>Every demand must be at most <code>Q</code>, and the total demand must be at most <code>Nv</code> &times; <code>Q</code>; otherwise no feasible solution exists and the page says so.</li>
+        <li>The file is read in your browser and never uploaded. Maximum size 5 MB.</li>
+      </ul>
+    </details>
+    <p class="msg" id="inst-msg" role="status"></p>
+    <dl class="facts" id="inst-facts"></dl>
+    <figure class="fig map-fig">
+      <div id="inst-map"></div>
+      <figcaption>Customers are dots and candidate depots are squares, drawn from the instance file. Hover a point for its data.</figcaption>
+    </figure>
+  </section>
+
+  <section class="card" aria-labelledby="h-algo">
+    <div class="step"><span>2</span><h2 id="h-algo">Choose a heuristic</h2></div>
+    <p class="hint">Pick the metaheuristic. Each one is run with the local search operators you select in step 3.</p>
+    <div class="row">
+      <label class="field grow">
+        <span>Algorithm</span>
+        <select id="algo-select" aria-label="Algorithm"></select>
+      </label>
+    </div>
+    <p class="muted" id="algo-desc"></p>
+    <div id="algo-params" class="params"></div>
+  </section>
+
+  <section class="card" id="sec-ls" aria-labelledby="h-ls">
+    <div class="step"><span>3</span><h2 id="h-ls">Local search operators</h2></div>
+    <p class="hint">Select the moves the local search may use and their order. The order matters for VND and first-improvement search.</p>
+    <div id="ls-llrp" hidden>
+      <p class="muted">The operators the local search may use. Each operator scans its full neighbourhood. At least one must be selected.</p>
+      <div class="chips-actions">
+        <button type="button" class="btn ghost" data-ops="all">Select all</button>
+        <button type="button" class="btn ghost" data-ops="none">Clear</button>
+        <span class="count" id="ops-count"></span>
+      </div>
+      <div id="ops-grid" class="ops-grid"></div>
+      <div class="row">
+        <label class="field">
+          <span>Move selection</span>
+          <select id="sel-choice"></select>
+        </label>
+        <label class="field">
+          <span>Operator order</span>
+          <select id="order-choice"></select>
+        </label>
+      </div>
+    </div>
+    <div id="ls-meta" hidden>
+      <p class="muted">Local search used inside this metaheuristic. Named operators follow the rc1 neighbourhood definitions. Choose a preset or pick operators.</p>
+      <div class="row">
+        <label class="field">
+          <span>Preset</span>
+          <select id="preset-select"></select>
+        </label>
+        <label class="field">
+          <span>Descent</span>
+          <select id="descent-select">
+            <option value="first">First improvement</option>
+            <option value="vnd">Best improvement (VND)</option>
+          </select>
+        </label>
+      </div>
+      <div class="ops-grid" id="meta-ops"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-run">
+    <div class="step"><span>4</span><h2 id="h-run">Run and estimated time</h2></div>
+    <p class="hint">Choose how each run is sized, set the seeds, check the estimate, then run. Seeds run one after another, and every run ends with its best solution.</p>
+    <div class="row run-row">
+      <label class="field">
+        <span>First seed</span>
+        <input type="number" id="first-seed" min="0" value="1">
+      </label>
+      <label class="field">
+        <span>Number of seeds</span>
+        <input type="number" id="seeds" min="1" max="20" value="1">
+      </label>
+      <label class="field" id="mode-field">
+        <span>Run mode</span>
+        <select id="mode-select">
+          <option value="time">Time target</option>
+          <option value="fixed">Fixed budget</option>
+        </select>
+      </label>
+      <label class="field" id="time-field">
+        <span id="time-label">Time per run (seconds)</span>
+        <input type="number" id="time-limit" min="1" max="3600" value="10">
+      </label>
+      <div class="field estimate">
+        <span>Estimated time</span>
+        <strong id="estimate">-</strong>
+        <small class="muted" id="estimate-note"></small>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="run-btn">Run</button>
+      <button type="button" class="btn" id="cancel-btn" disabled>Cancel</button>
+      <button type="button" class="fam-try" id="try-ex" title="Loads Gaskell21-5 (21 customers, 5 possible depots), runs GRASP for 3 seeds with the default budget and replays the best routes with arrival times">Try an example</button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-results">
+    <div class="step"><span>5</span><h2 id="h-results">Results</h2></div>
+    <p class="hint">Results appear as the seeds finish. The gap line shows each seed against the BKS at 0 %.</p>
+    <nav class="subnav" aria-label="Result views"><a href="#gap-fig">Gap</a><a href="#route-map">Routes</a><a href="#conv-chart">Convergence</a><a href="#results">All runs</a></nav>
+    <figure class="fig map-fig" id="gap-fig">
+      <div id="gap-strip"></div>
+      <figcaption>Gap to the best known solution, one dot per successful seed (the BKS line is at 0 %).</figcaption>
+    </figure>
+    <h3 class="sub">Routes of the best run</h3>
+    <div id="route-map"></div>
+    <div id="route-play" hidden></div>
+    <div id="route-table"></div>
+    <h3 class="sub">Convergence</h3>
+    <div id="conv-chart"></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Seed</th><th>Cost</th><th>Gap to BKS</th><th>Wall time</th><th>Budget</th><th>Status</th></tr></thead>
+        <tbody id="results"><tr><td colspan="6" class="muted">No runs yet.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="csv-btn" disabled>Download CSV</button>
+      <button type="button" class="btn" id="pdf-btn" disabled>Download report (PDF)</button>
+      <button type="button" class="btn" id="log-btn" disabled>Download solver log</button>
+    </div>
+    <pre id="log" class="log" hidden></pre>
+  </section>
+
+  <section class="card" id="ex-card" aria-labelledby="h-exact">
+    <div class="step"><span>6</span><h2 id="h-exact">Exact solution (small instances)</h2></div>
+    <p class="hint">For small instances the open HiGHS solver can prove the optimum of a mixed-integer model of the problem, or give a lower bound that no solution can beat. It runs in your browser like the heuristics. The model is described in <a href="learn.html#exact">Learn</a>.</p>
+    <div class="row run-row">
+      <label class="field"><span>Time limit (seconds)</span><input type="number" id="ex-secs" min="5" max="3600" value="600"></label>
+      <label class="ex-check"><input type="checkbox" id="ex-warm" checked> <span>Start from the best heuristic run</span></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="ex-solve" disabled>Solve exactly</button>
+      <button type="button" class="btn" id="ex-bound" disabled>Lower bound only</button>
+      <button type="button" class="btn" id="ex-stop" disabled>Stop</button>
+    </div>
+    <p id="ex-status" class="status" role="status" aria-live="polite"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Best solution</th><th>Lower bound</th><th>Gap</th><th>Best heuristic run vs. bound</th></tr></thead>
+        <tbody><tr><td id="ex-ub">–</td><td id="ex-lb">–</td><td id="ex-gap">–</td><td id="ex-heur">–</td></tr></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Convergence</h3>
+    <div id="ex-conv"></div>
+    <h3 class="sub">Routes of the exact solution</h3>
+    <p class="muted" id="ex-info"></p>
+    <div id="ex-map" hidden></div>
+    <div class="actions">
+      <button type="button" class="btn" id="ex-dlsol" disabled>Download solution</button>
+      <button type="button" class="btn" id="ex-lp" disabled>Download model (.lp)</button>
+      <button type="button" class="btn" id="ex-mps" disabled>Download model (.mps)</button>
+    </div>
+    <details>
+      <summary>Use your own solver</summary>
+      <p class="muted">Download the model as .lp or .mps, solve it with Gurobi, CPLEX, SCIP, HiGHS or another MIP solver, and load the solution file here (lines of <code>variable value</code>, as written by most solvers). The page rebuilds the routes and checks them.</p>
+      <label class="field"><span>Solution file (.sol, .txt)</span><input type="file" id="ex-solfile" accept=".sol,.txt" disabled></label>
+    </details>
+  </section>
+
+  <section class="card about" aria-labelledby="h-about">
+    <h2 id="h-about">About this solver</h2>
+    <p><strong>How it runs.</strong> The solver is written in C++ and compiled to WebAssembly, so it runs entirely in your browser; your instances and settings are never sent to a server. The page only reports a few anonymous counts (page opened, example tried, run started, run finished, exact solve or bound started, file downloaded, citation copied, app installed or opened) to <a href="https://www.goatcounter.com">GoatCounter</a>, an analytics service that does not track personal data. The same sources build the command-line binaries, and results are reproducible for a given seed on the same version.</p>
+    <p><strong>Gap.</strong> Gap to BKS is 100 × (cost − BKS) / BKS, using the best known solution in the instance file. Costs are total latency (the sum of customer arrival times).</p>
+    <p><strong>Run mode.</strong> <em>Time target</em> (default) sizes the budget (restarts, iterations or generations) so that each run takes about the time you give: a few short pilot runs on your device set the budget, then every seed uses that same budget. Nothing is interrupted, so a run always ends with its best solution; the real time is usually within 20 % of the target, and some population methods finish earlier. <em>Fixed budget</em> uses the budget you enter in step 2, which gives exactly the same result for the same seed on any device. The budget used is shown in the results and in the CSV.</p>
+    <p><strong>Estimated time.</strong> Estimates come from a fitted model on benchmark runs and are only indicative (roughly ±50 %); actual time depends on your device.</p>
+    <p><strong>Data and citation.</strong> The built-in instances come from other researchers (Tuzun and Burke 1999; the Prodhon set; Barreto et al. 2007); the sources are listed in section 6.3 of the <a href="learn.html#h-refs">Learn</a> page. If you use this app, please cite it as described in the <a href="https://github.com/MicheleCedolin/LLRP#how-to-cite">README</a>. The code of this site is released under the <a href="https://github.com/MicheleCedolin/LLRP/blob/main/LICENSE">MIT License</a>; the benchmark data and third-party components are not covered by it (see <a href="https://github.com/MicheleCedolin/LLRP/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>).</p>
+    <p class="muted">For the full model, the operator definitions and the literature behind each heuristic, see the <a href="learn.html">Learn</a> page.</p>
+  </section>
+
+  <section class="card" id="cite" hidden data-key="llrp" data-src="data/cite.json"></section>
+</main>
+<div class="fam-foot"><span class="fam-mono" aria-hidden="true">MC</span><span>Research software by <a href="https://michelecedolin.com/">Michele Cedolin</a></span><span class="fam-links"><a href="index.html">Solver</a><a href="learn.html">Learn</a><a href="guide.html">Guide</a><a href="https://github.com/MicheleCedolin/LLRP">GitHub</a><a href="https://michelecedolin.com/">michelecedolin.com</a></span><span class="fam-contact">More questions? <a href="mailto:contact@michelecedolin.com">contact@michelecedolin.com</a></span><span class="fam-privacy">Anonymous usage counts only (<a href="privacy.html">GoatCounter</a>): no cookies, no personal data, no IP addresses stored.</span></div>
+
+<script src="calib.js?v=20261122"></script>
+<script src="route-player.js?v=20261212"></script>
+<script src="fam-picker.js?v=20261212"></script>
+<script src="js/report-pdf.js?v=20261212"></script>
+<script src="app.js?v=20261212d"></script>
+<script src="js/exact.js?v=20261212"></script>
+<script src="js/exact-ui.js?v=20261212b"></script>
+<script src="js/cite.js?v=20261212"></script>
+<script src="pwa.js" data-app="LLRP Solver" data-key="llrp" data-nav="header nav"></script>
+<script data-goatcounter="https://michelecedolin.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
