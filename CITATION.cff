@@ -9,6 +9,16 @@ authors:
 repository-code: "https://github.com/MicheleCedolin/LLRP"
 url: "https://michelecedolin.github.io/LLRP/"
 license: MIT
+version: 1.0.0
+doi: 10.5281/zenodo.25152411
+date-released: 2026-12-13
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25152411
+    description: "Concept DOI: all versions of LLRP Solver"
+  - type: doi
+    value: 10.5281/zenodo.25152412
+    description: "Version 1.0.0"
 keywords:
   - latency location-routing problem
   - location-routing

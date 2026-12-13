@@ -31,7 +31,9 @@ Research code (C++ engine, experiments, paper material): https://github.com/Mich
 
 If you use the app in your work, please cite this repository together with the papers listed on the Learn page (section 6) and, if you use the built-in instances, their original sources ([DATA.md](DATA.md)):
 
-> Cedolin, M. (2026). *LLRP Solver: latency location-routing heuristics in the browser* [Web application]. https://github.com/MicheleCedolin/LLRP
+> Cedolin, M. (2026). *LLRP Solver: latency location-routing heuristics in the browser* (version 1.0.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.25152411
+
+The DOI above stands for all versions and always resolves to the latest one; version 1.0.0 is https://doi.org/10.5281/zenodo.25152412.
 
 GitHub's "Cite this repository" button (right-hand sidebar) gives the same reference as BibTeX or APA, generated from [`CITATION.cff`](CITATION.cff).
 
