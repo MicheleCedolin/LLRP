@@ -19,6 +19,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25152412
     description: "Version 1.0.0"
+  - type: url
+    value: "https://apps.microsoft.com/detail/9P8HNWZV2QVK"
+    description: "Microsoft Store listing (Windows)"
 keywords:
   - latency location-routing problem
   - location-routing

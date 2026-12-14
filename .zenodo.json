@@ -11,6 +11,7 @@
   "related_identifiers": [
     { "identifier": "https://github.com/MicheleCedolin/Latency-Location-Routing-Problem", "relation": "isSupplementedBy", "resource_type": "software" },
     { "identifier": "https://michelecedolin.github.io/LLRP/", "relation": "isDocumentedBy", "resource_type": "other" },
+    { "identifier": "https://apps.microsoft.com/detail/9P8HNWZV2QVK", "relation": "isOriginalFormOf", "resource_type": "software" },
     { "identifier": "10.1016/j.ejor.2016.05.048", "relation": "references", "scheme": "doi", "resource_type": "publication-article" }
   ]
 }

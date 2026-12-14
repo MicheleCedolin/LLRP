@@ -2,7 +2,7 @@
 
 Latency location-routing heuristics that run in your browser.
 
-**Open the app: https://michelecedolin.github.io/LLRP/** &nbsp;·&nbsp; [Learn page](https://michelecedolin.github.io/LLRP/learn.html)
+**Open the app: https://michelecedolin.github.io/LLRP/** &nbsp;·&nbsp; [Learn page](https://michelecedolin.github.io/LLRP/learn.html) &nbsp;·&nbsp; [**Get it from the Microsoft Store**](https://apps.microsoft.com/detail/9P8HNWZV2QVK)
 
 The latency location-routing problem (LLRP) asks which depots to open (at most *p*) and how to route vehicles from them to customers so that the **sum of customer arrival times** is as small as possible. Routes are open: a vehicle does not return to its depot.
 
@@ -13,6 +13,10 @@ The solvers are written in C++ and compiled to WebAssembly, so everything runs l
 - Choose one of 76 built-in benchmark instances (Tuzun-Burke, Prodhon, Barreto) with their best known solutions (sources in [DATA.md](DATA.md)), or upload your own `.inst` file. The app explains the file format and offers a template.
 - Pick one of 19 metaheuristics and the local-search operators, set seeds and a time limit, and see the gap to the best known solution, the routes and the convergence.
 - Read the Learn page for the problem definition, the mathematical model, the operators and the literature.
+
+## Microsoft Store
+
+LLRP Solver is listed in the Microsoft Store for Windows 10 and 11 as [LLRP Solver](https://apps.microsoft.com/detail/9P8HNWZV2QVK) (Store ID 9P8HNWZV2QVK, free). The Store package opens the same site in its own Microsoft Edge window, so it always shows the current version.
 
 ## Branches and source layout
 
