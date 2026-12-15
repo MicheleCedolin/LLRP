@@ -25,12 +25,18 @@
 
   <nav class="steps-nav" aria-label="Solver steps">
     <a href="#sec-instance"><span>1</span> Instance</a>
-    <a href="#h-algo"><span>2</span> Heuristic</a>
-    <a href="#sec-ls"><span>3</span> Operators</a>
-    <a href="#h-run"><span>4</span> Run</a>
-    <a href="#h-results"><span>5</span> Results</a>
-    <a href="#h-exact"><span>6</span> Exact</a>
+    <a href="#h-algo" class="expert-only"><span>2</span> Heuristic</a>
+    <a href="#sec-ls" class="expert-only"><span>3</span> Operators</a>
+    <a href="#h-run"><span class="n-run">4</span> Run</a>
+    <a href="#h-results"><span class="n-res">5</span> Results</a>
+    <a href="#h-exact"><span class="n-ex">6</span> Exact</a>
   </nav>
+
+  <div class="mode" role="group" aria-label="Mode">
+    <button type="button" id="mode-quick" class="btn ghost" aria-pressed="true">Quick start</button>
+    <button type="button" id="mode-expert" class="btn ghost" aria-pressed="false">Expert</button>
+    <span class="muted" id="mode-note"></span>
+  </div>
 
   <section class="card hero" aria-labelledby="h-problem">
     <h2 id="h-problem">The problem in one picture</h2>
@@ -119,7 +125,7 @@
     </figure>
   </section>
 
-  <section class="card" aria-labelledby="h-algo">
+  <section class="card expert-only" id="sec-algo" aria-labelledby="h-algo">
     <div class="step"><span>2</span><h2 id="h-algo">Choose a heuristic</h2></div>
     <p class="hint">Pick the metaheuristic. Each one is run with the local search operators you select in step 3.</p>
     <div class="row">
@@ -132,7 +138,7 @@
     <div id="algo-params" class="params"></div>
   </section>
 
-  <section class="card" id="sec-ls" aria-labelledby="h-ls">
+  <section class="card expert-only" id="sec-ls" aria-labelledby="h-ls">
     <div class="step"><span>3</span><h2 id="h-ls">Local search operators</h2></div>
     <p class="hint">Select the moves the local search may use and their order. The order matters for VND and first-improvement search.</p>
     <div id="ls-llrp" hidden>
@@ -174,25 +180,26 @@
   </section>
 
   <section class="card" aria-labelledby="h-run">
-    <div class="step"><span>4</span><h2 id="h-run">Run and estimated time</h2></div>
-    <p class="hint">Choose how each run is sized, set the seeds, check the estimate, then run. Seeds run one after another, and every run ends with its best solution.</p>
+    <div class="step"><span class="n-run">4</span><h2 id="h-run">Run and estimated time</h2></div>
+    <p class="hint expert-only">Choose how each run is sized, set the seeds, check the estimate, then run. Seeds run one after another, and every run ends with its best solution.</p>
+    <div class="quick-card quick-only" id="quick-card"></div>
     <div class="row run-row">
-      <label class="field">
+      <label class="field expert-only">
         <span>First seed</span>
         <input type="number" id="first-seed" min="0" value="1">
       </label>
-      <label class="field">
+      <label class="field expert-only">
         <span>Number of seeds</span>
         <input type="number" id="seeds" min="1" max="20" value="1">
       </label>
-      <label class="field" id="mode-field">
+      <label class="field expert-only" id="mode-field">
         <span>Run mode</span>
         <select id="mode-select">
           <option value="time">Time target</option>
           <option value="fixed">Fixed budget</option>
         </select>
       </label>
-      <label class="field" id="time-field">
+      <label class="field expert-only" id="time-field">
         <span id="time-label">Time per run (seconds)</span>
         <input type="number" id="time-limit" min="1" max="3600" value="10">
       </label>
@@ -212,7 +219,7 @@
   </section>
 
   <section class="card" aria-labelledby="h-results">
-    <div class="step"><span>5</span><h2 id="h-results">Results</h2></div>
+    <div class="step"><span class="n-res">5</span><h2 id="h-results">Results</h2></div>
     <p class="hint">Results appear as the seeds finish. The gap line shows each seed against the BKS at 0 %.</p>
     <nav class="subnav" aria-label="Result views"><a href="#gap-fig">Gap</a><a href="#route-map">Routes</a><a href="#conv-chart">Convergence</a><a href="#results">All runs</a></nav>
     <figure class="fig map-fig" id="gap-fig">
@@ -244,7 +251,7 @@
   </section>
 
   <section class="card" id="ex-card" aria-labelledby="h-exact">
-    <div class="step"><span>6</span><h2 id="h-exact">Exact solution (small instances)</h2></div>
+    <div class="step"><span class="n-ex">6</span><h2 id="h-exact">Exact solution (small instances)</h2></div>
     <p class="hint">For small instances the open HiGHS solver can prove the optimum of a mixed-integer model of the problem, or give a lower bound that no solution can beat. It runs in your browser like the heuristics. The model is described in <a href="learn.html#exact">Learn</a>.</p>
     <div class="row run-row">
       <label class="field"><span>Time limit (seconds)</span><input type="number" id="ex-secs" min="5" max="3600" value="600"></label>
@@ -297,7 +304,7 @@
 <script src="route-player.js?v=20261212"></script>
 <script src="fam-picker.js?v=20261212"></script>
 <script src="js/report-pdf.js?v=20261212"></script>
-<script src="app.js?v=20261215a"></script>
+<script src="app.js?v=20261215b"></script>
 <script src="js/exact.js?v=20261212"></script>
 <script src="js/exact-ui.js?v=20261215a"></script>
 <script src="js/cite.js?v=20261212"></script>

@@ -786,6 +786,7 @@
   async function tryExample() {
     if (!S.running) track('example-llrp');
     if (S.running || !S.instances) return;
+    if (document.body.classList.contains('quick')) setMode('expert', true);   // the example uses its own setting (GRASP, fixed budget); show it
     const idx = S.instances.findIndex((r) => r.name === 'Gaskell21-5');
     if (idx < 0) return;
     $('inst-file').value = ''; setMsg('');
@@ -804,6 +805,7 @@
     $('try-ex').disabled = busy;
     $('run-btn').disabled = busy;
     $('cancel-btn').disabled = !busy;
+    $('mode-quick').disabled = $('mode-expert').disabled = busy;
   }
 
   function setProgress(done, total) {
@@ -1058,6 +1060,8 @@
 
     $('run-btn').addEventListener('click', run);
     $('try-ex').addEventListener('click', tryExample);
+    $('mode-quick').addEventListener('click', () => { if (!S.running) setMode('quick'); });
+    $('mode-expert').addEventListener('click', () => { if (!S.running) setMode('expert'); });
     $('cancel-btn').addEventListener('click', cancel);
     $('csv-btn').addEventListener('click', exportCSV);
     $('pdf-btn').addEventListener('click', exportPDF);
@@ -1109,7 +1113,41 @@
     $('inst-select').value = '0'; if (S.picker) S.picker.refresh();
     selectInstanceRec(S.instances[0]);
     selectAlgo('grasp');
+    { let m = 'quick'; try { m = localStorage.getItem('llrp-mode') || 'quick'; } catch (e) { /* storage not available */ }
+      setMode(m === 'expert' ? 'expert' : 'quick', true); }
     status('Ready.');
+  }
+
+  // ---------- quick start / expert ----------
+  // Quick start hides steps 2 and 3 and the run settings, and runs one fixed setting with the page defaults: GRASP with
+  // the MJL16 operators and first-improvement descent, time target 10 s, 3 seeds. In a screening on 2026-12-15 (5 s per run,
+  // 5 instances with 100 to 200 customers, 2 seeds) GRASP, VNS and ILS ended on average 2.7 to 2.9 % above the best known
+  // solutions, LNS, ALNS and IG 3.4 to 4.3 %, tabu search and simulated annealing 6.7 to 7.2 %; GRASP is also the default.
+  const QUICK = { algo: 'grasp', seeds: 3, seconds: 10 };
+  function setMode(m, keep) {
+    const quick = m === 'quick';
+    document.body.classList.toggle('quick', quick);
+    $('mode-quick').setAttribute('aria-pressed', String(quick));
+    $('mode-expert').setAttribute('aria-pressed', String(!quick));
+    const num = { 'n-run': quick ? 2 : 4, 'n-res': quick ? 3 : 5, 'n-ex': quick ? 4 : 6 };
+    for (const c of Object.keys(num)) document.querySelectorAll('.' + c).forEach((e) => { e.textContent = String(num[c]); });
+    $('mode-note').textContent = quick ? 'One recommended setting. Switch to Expert to choose the heuristic, the operators and the parameters.'
+      : 'All ' + S.methods.length + ' heuristics, their parameters and the local search operators.';
+    if (quick && !S.running) {
+      selectAlgo(QUICK.algo);
+      if (S.defaultPreset) { $('preset-select').value = S.defaultPreset; applyPreset(S.defaultPreset); }
+      $('descent-select').value = 'first';
+      $('mode-select').value = 'time';
+      $('first-seed').value = '1'; $('seeds').value = String(QUICK.seeds); $('time-limit').value = String(QUICK.seconds);
+      applyMode(); updateEstimate();
+      const lit = LIT_PRESETS.find((x) => x.label === S.defaultPreset);
+      $('quick-card').textContent = '';
+      $('quick-card').append(el('strong', { text: 'Recommended setting. ' }),
+        document.createTextNode('GRASP (randomised greedy construction followed by local search, restarted) with the ' + S.defaultPreset + ' operators' +
+          (lit ? ' described by ' + lit.cite : '') + ', ' + QUICK.seeds + ' seeds of about ' + QUICK.seconds + ' s each. '),
+        el('a', { href: 'learn.html', text: 'How it works' }));
+    }
+    if (!keep) { try { localStorage.setItem('llrp-mode', m); } catch (e) { /* storage not available */ } }
   }
 
   init();
