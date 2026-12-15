@@ -14,11 +14,13 @@
   const canSolve = () => (!I ? 'no instance is loaded' : X.checkModelable(I));
 
   function reset() {
-    stop(true); rec = S().inst || null; I = rec && rec.text ? X.parse(rec.text) : null; best = null; lb = -Infinity; hist = []; result = null;
+    stop(true); rec = S().inst || null; best = null; lb = -Infinity; hist = []; result = null;
+    let perr = '';
+    try { I = rec && rec.text ? X.parse(rec.text) : null; } catch (e) { I = null; perr = e && e.message ? e.message : String(e); }
     const m = canSolve();
     $('ex-solve').disabled = $('ex-bound').disabled = !!m; $('ex-solve').title = $('ex-bound').title = m;
     $('ex-lp').disabled = $('ex-mps').disabled = $('ex-solfile').disabled = !I;
-    status(!I ? 'Load an instance first.' : m ? 'Exact solution not available: ' + m : 'Ready: ' + I.n + ' customers, ' + I.m + ' candidate depots, at most ' + I.Ng + ' open, at most ' + I.Nv + ' routes.' + (I.n > 40 ? ' With more than 40 customers a proof of optimality is unlikely within the time limit, but the lower bound and the gap are still valid.' : ''));
+    status(perr ? 'Could not read this instance for the exact model: ' + perr : !I ? ((S().instances || []).length ? 'Choose an instance first.' : 'Loading the instance…') : m ? 'Exact solution not available: ' + m : 'Ready: ' + I.n + ' customers, ' + I.m + ' candidate depots, at most ' + I.Ng + ' open, at most ' + I.Nv + ' routes.' + (I.n > 40 ? ' With more than 40 customers a proof of optimality is unlikely within the time limit, but the lower bound and the gap are still valid.' : ''));
     draw();
   }
   function bestHeuristic() {
@@ -132,6 +134,8 @@
     $('ex-solfile').value = ''; draw(); });
 
   let seen = null;
-  setInterval(() => { const st = S(); if (st.inst !== seen) { seen = st.inst; reset(); } }, 500);
+  const sync = () => { const st = S(); if (st.inst !== seen) { seen = st.inst; reset(); } };
+  document.addEventListener('llrp-instance', () => setTimeout(sync, 0));   // sent by app.js whenever an instance is selected
+  setInterval(sync, 500);                                                  // fallback, e.g. for an instance loaded from a file
   reset();
 })();
