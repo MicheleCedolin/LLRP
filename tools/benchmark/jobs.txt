@@ -1,0 +1,16 @@
+quick.cjs 100-10-1-10
+quick.cjs 100-5-1-5
+quick.cjs 20-5-1-5
+quick.cjs 200-10-1-10
+quick.cjs 200-10-1b-10
+quick.cjs 50-5-1-5
+quick.cjs Ch100-10
+quick.cjs Ch50-5
+quick.cjs Ch75-10
+quick.cjs P111112-10
+quick.cjs P121112-10
+quick.cjs P131112-10
+exact.cjs 20-5-1-5 300
+exact.cjs 20-5-1b-5 300
+exact.cjs 20-5-2-5 300
+exact.cjs Gaskell21-5 300
