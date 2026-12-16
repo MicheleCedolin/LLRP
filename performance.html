@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Performance of LLRP Solver on benchmark instances: gap to the best known solutions and run times of Quick start and of the exact model, with scripts to reproduce every number.">
+<title>LLRP Solver: Performance</title>
+<link rel="stylesheet" href="style.css?v=20261215">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%238a2b1c'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Libre Baskerville,Baskerville,Georgia,Times New Roman,serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="family.css?v=20261212f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1b1a17">
+<style>.guide-main{max-width:46rem;margin:1.5rem auto 2.5rem;padding:0 1.2rem;line-height:1.6}.guide-main h2{margin-top:1.6rem}.guide-main .small{font-size:.85rem;opacity:.75}.guide-main .tw{overflow-x:auto}.guide-main table.perf th,.guide-main table.perf td{padding:5px 8px;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap}.guide-main table.perf th:first-child,.guide-main table.perf td:first-child,.guide-main table.perf td.l{text-align:left}.guide-main table.perf tfoot td{font-weight:600;border-top:2px solid #bbb}.guide-main pre{overflow-x:auto;padding:.6rem .8rem;border:1px solid #ddd;border-radius:6px;font-size:.85rem}</style>
+</head>
+<body>
+<div class="fam-bar"><div class="fam-in"><a class="fam-home" href="https://michelecedolin.com/"><span class="fam-mono" aria-hidden="true">MC</span>Michele Cedolin</a><span class="fam-desk">Research software</span><div class="fam-apps" role="navigation" aria-label="Other tools"><a href="https://michelecedolin.com/VRP-Learn/">VRP Solver</a><a href="https://michelecedolin.com/VRP-Variants/">VRP Variants</a><a href="https://michelecedolin.com/CLRP/">CLRP Solver</a><a href="index.html" aria-current="page">LLRP Solver</a><a href="https://michelecedolin.com/forecast-studio/">Forecast Studio</a></div></div></div>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">Solver</a><a href="learn.html">Learn</a><a href="guide.html">Guide</a></nav>
+    <h1>Performance</h1>
+    <p class="lede">How close Quick start comes to the best known solutions, and how long it takes.</p>
+  </div>
+</header>
+
+<main class="guide-main">
+<p>This page reports a small benchmark of the setting that Quick start uses and of the exact model. Every number on it can be reproduced with the scripts in the repository.</p>
+
+<h2>What was measured</h2>
+<ul>
+<li><strong>Instances:</strong> twelve instances from the app's catalogue, with 20 to 200 customers and 5 or 10 possible depots: six of the Prodhon set (Prins et al.), three of the Tuzun and Burke set and three of the Barreto set.</li>
+<li><strong>Setting:</strong> the one Quick start runs. GRASP with the MJL16 operators and first-improvement descent, three seeds (1, 2 and 3), and a budget sized on the machine with the page's own calibration so that a run takes about 10 seconds.</li>
+<li><strong>Engine:</strong> the same WebAssembly module and the same arguments as the page, run from Node.js instead of a browser tab.</li>
+<li><strong>Best known values:</strong> the values in the app's catalogue, from the solution files of Zou et al. (see <a href="learn.html">Learn</a>). They are not certified optima. They are given to two decimals, so a run can end a hair below one; such a run is shown with a gap of 0.00.</li>
+</ul>
+
+<!-- results:start -->
+<p class="small">Measured on 2026-12-16 on a cloud machine (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, Node.js v22.23.5), 3 runs at a time.</p>
+<h2 id="quick">Quick start</h2>
+<p>Each instance was solved three times (seeds 1, 2 and 3) with the setting that Quick start uses. Gap is the cost above the best known value, in percent.</p>
+<div class="tw"><table class="perf"><thead><tr><th>Instance</th><th>Set</th><th>Customers</th><th>Depots</th><th>Best known</th><th>Mean gap %</th><th>Best gap %</th><th>Worst gap %</th><th>Mean time s</th></tr></thead><tbody>
+<tr><td>100-10-1-10</td><td class="l">Prodhon</td><td>100</td><td>10</td><td>1 457.53</td><td>0.47</td><td>0.25</td><td>0.81</td><td>10.1</td></tr>
+<tr><td>100-5-1-5</td><td class="l">Prodhon</td><td>100</td><td>5</td><td>1 997.29</td><td>1.09</td><td>0.96</td><td>1.21</td><td>11.0</td></tr>
+<tr><td>20-5-1-5</td><td class="l">Prodhon</td><td>20</td><td>5</td><td>330.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>10.1</td></tr>
+<tr><td>200-10-1-10</td><td class="l">Prodhon</td><td>200</td><td>10</td><td>2 770.45</td><td>1.13</td><td>1.05</td><td>1.25</td><td>8.7</td></tr>
+<tr><td>200-10-1b-10</td><td class="l">Prodhon</td><td>200</td><td>10</td><td>3 270.68</td><td>3.54</td><td>2.65</td><td>4.06</td><td>11.5</td></tr>
+<tr><td>50-5-1-5</td><td class="l">Prodhon</td><td>50</td><td>5</td><td>843.93</td><td>0.03</td><td>0.00</td><td>0.08</td><td>10.5</td></tr>
+<tr><td>Ch100-10</td><td class="l">Barreto</td><td>100</td><td>10</td><td>3 788.96</td><td>1.36</td><td>0.89</td><td>1.72</td><td>11.0</td></tr>
+<tr><td>Ch50-5</td><td class="l">Barreto</td><td>50</td><td>5</td><td>1 661.64</td><td>0.00</td><td>0.00</td><td>0.00</td><td>10.7</td></tr>
+<tr><td>Ch75-10</td><td class="l">Barreto</td><td>75</td><td>10</td><td>2 362.48</td><td>2.72</td><td>1.90</td><td>3.20</td><td>10.2</td></tr>
+<tr><td>P111112-10</td><td class="l">Tuzun and Burke</td><td>100</td><td>10</td><td>3 826.78</td><td>1.30</td><td>0.73</td><td>2.37</td><td>9.8</td></tr>
+<tr><td>P121112-10</td><td class="l">Tuzun and Burke</td><td>200</td><td>10</td><td>6 499.53</td><td>5.08</td><td>4.35</td><td>5.58</td><td>9.1</td></tr>
+<tr><td>P131112-10</td><td class="l">Tuzun and Burke</td><td>150</td><td>10</td><td>5 405.04</td><td>2.26</td><td>1.59</td><td>2.74</td><td>9.5</td></tr>
+</tbody><tfoot><tr><td>All 12 instances</td><td></td><td></td><td></td><td></td><td>1.58</td><td></td><td></td><td>10.2</td></tr></tfoot></table></div>
+<p>8 of the 36 runs ended within 0.005 % of the best known value; the largest gap of a single run was 5.58 %.</p>
+<h2 id="exact">Solve exactly</h2>
+<p>The exact model (a mixed-integer program solved with HiGHS) on four small instances, with a limit of 5 minutes each. Lower bound is the best proven bound; when it equals the cost, the solution is optimal.</p>
+<div class="tw"><table class="perf"><thead><tr><th>Instance</th><th>Best known</th><th>Cost found</th><th>Lower bound</th><th>Time s</th><th>Result</th></tr></thead><tbody>
+<tr><td>20-5-1-5</td><td>330.00</td><td>330.00</td><td>330.00</td><td>86</td><td class="l">optimal</td></tr>
+<tr><td>20-5-1b-5</td><td>608.05</td><td>608.05</td><td>544.60</td><td>300</td><td class="l">time limit reached, 10.44 % from the bound</td></tr>
+<tr><td>20-5-2-5</td><td>301.97</td><td>301.97</td><td>301.97</td><td>112</td><td class="l">optimal</td></tr>
+<tr><td>Gaskell21-5</td><td>653.48</td><td>653.48</td><td>588.76</td><td>300</td><td class="l">time limit reached, 9.90 % from the bound</td></tr>
+</tbody></table></div>
+<!-- results:end -->
+
+<h2 id="reproduce">How to reproduce</h2>
+<p>You need Node.js 18 or newer and Python 3. The script runs every line of <code>tools/benchmark/jobs.txt</code>, three at a time. The Quick start runs take about three minutes in total; the four exact runs take up to five minutes each.</p>
+<pre><code>git clone https://github.com/MicheleCedolin/LLRP
+cd LLRP
+bash tools/benchmark/run.sh
+python3 tools/benchmark/make_page.py</code></pre>
+<p>The raw results, one line per run, are in <code>tools/benchmark/results/results.jsonl</code>. One instance can also be run alone, for example <code>node tools/benchmark/quick.cjs 100-10-1-10</code>.</p>
+
+<h2>Limits of this benchmark</h2>
+<ul>
+<li>Three seeds on twelve instances is a small sample. The mean gap is a guide, not a precise estimate.</li>
+<li>The budget is sized to the speed of the machine, so a slower device does fewer restarts in the same 10 seconds and can end with a larger gap.</li>
+<li>A budget sized from timed pilot runs gives runs of about, not exactly, 10 seconds; the time column shows what each run took.</li>
+</ul>
+<p class="small">Developer: Michele Cedolin.</p>
+</main>
+<div class="fam-foot"><span class="fam-mono" aria-hidden="true">MC</span><span>Research software by <a href="https://michelecedolin.com/">Michele Cedolin</a></span><span class="fam-links"><a href="index.html">Solver</a><a href="learn.html">Learn</a><a href="guide.html">Guide</a><a href="performance.html">Performance</a><a href="https://github.com/MicheleCedolin/LLRP">GitHub</a><a href="https://michelecedolin.com/">michelecedolin.com</a></span><span class="fam-contact">More questions? <a href="mailto:contact@michelecedolin.com">contact@michelecedolin.com</a></span><span class="fam-privacy">Anonymous usage counts only (<a href="privacy.html">GoatCounter</a>): no cookies, no personal data, no IP addresses stored.</span></div>
+<script src="pwa.js" data-app="LLRP Solver" data-key="llrp" data-nav="header nav"></script>
+<script data-goatcounter="https://michelecedolin.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
