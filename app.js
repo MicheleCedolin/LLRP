@@ -11,12 +11,12 @@
   // "All papers" is the union of those sets. Approximate counterparts (ds, oropt2) are not included.
   const OM_PRESET = ['relocate', 'swap11', '2opt', '2opt*', 'swap21', 'swap22', 'dexch', 'rdepot'];
   const LIT_PRESETS = [
-    { key: 'mjl2016', label: 'MJL16', ops: ['relocate', 'swap11', '2opt', '2opt*'] },
-    { key: 'ng2022',  label: 'NG22',  ops: ['relocate', 'swap11', '2opt'] },
-    { key: 'om2023',  label: 'OM23',  ops: OM_PRESET },
-    { key: 'om2023a', label: 'OM23a', ops: OM_PRESET },
-    { key: 'zou2024', label: 'Z24',   ops: ['relocate', 'swap11', 'swap21', 'swap22', '2opt', '2opt*', 'swapstar'] },
-    { key: 'union',   label: 'All papers', ops: ['relocate', 'swap11', 'swap21', 'swap22', '2opt', '2opt*', 'swapstar', 'dexch', 'rdepot'] },
+    { key: 'mjl2016', label: 'MJL16', cite: 'Moshref-Javadi and Lee (2016)', ops: ['relocate', 'swap11', '2opt', '2opt*'] },
+    { key: 'ng2022',  label: 'NG22',  cite: 'Nucamendi-Guillén et al. (2022)', ops: ['relocate', 'swap11', '2opt'] },
+    { key: 'om2023',  label: 'OM23',  cite: 'Osorio-Mora, Rey, Toth and Vigo (2023, ITOR)', ops: OM_PRESET },
+    { key: 'om2023a', label: 'OM23a', cite: 'Osorio-Mora, Escobar and Toth (2023, COR)', ops: OM_PRESET },
+    { key: 'zou2024', label: 'Z24',   cite: 'Zou, Hao and Wu (2024)', ops: ['relocate', 'swap11', 'swap21', 'swap22', '2opt', '2opt*', 'swapstar'] },
+    { key: 'union',   label: 'All papers', cite: 'all five papers together', ops: ['relocate', 'swap11', 'swap21', 'swap22', '2opt', '2opt*', 'swapstar', 'dexch', 'rdepot'] },
   ];
 
   const S = {
@@ -213,6 +213,7 @@
   }
 
   // Routes of the best run, from the solver's routes file (name,algo,seed,route,depot,customers,arrivals,length,load,latency,distance).
+  const fmt2 = (v) => (isFinite(v) ? Number(v).toFixed(2) : '-');
   const ROUTE_PAL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#7A5195', '#8C8C1F'];
   // Two formats: llrp_fast writes a CSV file; llrp_native prints one "rt_route" line per route.
   function parseRoutes(text, geo) {
@@ -232,7 +233,7 @@
         cust: f[5].split('->').map((x) => Number(x.trim())),
         n: Number(f[7]), load: Number(f[8]), latency: Number(f[9]), dist: Number(f[10]),
       };
-    }).filter(Boolean).map((r, i) => Object.assign(r, { rid: r.rid || i + 1 }));
+    }).filter(Boolean).map((r, i) => Object.assign(r, { rid: i + 1 }));      // numbered 1, 2, ... in the order the solver lists them
   }
 
   function drawRouteMap(results) {
@@ -270,7 +271,7 @@
         d: path.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(''),
         fill: 'none', stroke: color[r.depot], 'stroke-width': 1.8, 'stroke-linejoin': 'round', 'stroke-opacity': 0.9, class: 'rp-static',
       });
-      p.append(sv('title', {}, 'route ' + r.rid + ' from depot ' + (r.depot + 1) + ': ' + r.n + ' customers, load ' + r.load + ', latency ' + r.latency));
+      p.append(sv('title', {}, 'route ' + r.rid + ' from depot ' + (r.depot + 1) + ': ' + r.n + ' customers, load ' + r.load + ', latency ' + fmt2(r.latency)));
       svg.append(p);
     }
     geo.customers.forEach((c, i) => {
@@ -290,14 +291,15 @@
     });
     box.append(svg, el('p', { class: 'muted', text: 'Seed ' + best.seed + ' (lowest cost of ' + ok.length + ' successful run(s)). Filled squares are open depots, dashed squares are closed candidates.' }));
     loadReplay(svg, routes, geo, color, X, Y);
-    const head = el('tr', {}, ...['Route', 'Depot', 'Customers', 'Load', 'Latency', 'Length'].map((t) => el('th', { text: t })));
+    const hasLen = routes.some((r) => isFinite(r.dist));             // llrp_native does not report route lengths
+    const head = el('tr', {}, ...['Route', 'Depot', 'Customers', 'Load', 'Latency'].concat(hasLen ? ['Length'] : []).map((t) => el('th', { text: t })));
     const rows = routes.map((r) => el('tr', {},
       el('td', { text: String(r.rid) }), el('td', { text: String(r.depot + 1) }),
-      el('td', { text: r.cust.map((c) => c + 1).join(' ') }), el('td', { text: String(r.load) }),
-      el('td', { text: String(r.latency) }), el('td', { text: isFinite(r.dist) ? String(r.dist) : '-' })));
+      el('td', { text: r.cust.map((c) => c + 1).join(' ') }), el('td', { text: isFinite(r.load) ? String(r.load) : '-' }),
+      el('td', { text: fmt2(r.latency) }), ...(hasLen ? [el('td', { text: isFinite(r.dist) ? fmt2(r.dist) : '-' })] : [])));
     const totalLat = routes.reduce((a, r) => a + r.latency, 0);
     tbl.append(el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows))),
-      el('p', { class: 'muted', text: 'Sum of route latencies ' + totalLat.toFixed(2) + ' (solver cost ' + best.cost.toFixed(4) + '). Customer numbers are 1-based, as in the instance file.' }));
+      el('p', { class: 'muted', text: 'Sum of route latencies ' + totalLat.toFixed(2) + ' (solver cost ' + best.cost.toFixed(2) + '). Route, depot and customer numbers start at 1, in the order of the instance file.' }));
   }
 
   // Anytime trace of one run as [seconds, cost] pairs. llrp_fast: trace CSV (name,algo,seed,iter,cpu_s,cost);
@@ -424,7 +426,7 @@
     dl.textContent = '';
     const items = [
       ['Name', rec.name], ['Family', rec.family], ['Customers (n)', rec.n], ['Depots (m)', rec.m],
-      ['Capacity (Q)', rec.Q], ['Vehicles (Nv)', rec.Nv], ['Groups (Ng)', rec.Ng],
+      ['Capacity (Q)', rec.Q], ['Vehicles (Nv)', rec.Nv], ['Open depots at most (Ng)', rec.Ng],
       ['Best known solution', isFinite(rec.bks) ? Number(rec.bks).toFixed(2) : 'not given'],
     ];
     for (const [k, v] of items) {
@@ -435,6 +437,7 @@
 
   function selectInstanceRec(rec) {
     S.inst = rec;
+    document.dispatchEvent(new CustomEvent('llrp-instance', { detail: rec }));   // the exact card (js/exact-ui.js) listens
     if (!rec.geo && rec.text) { const p = parseInstance(rec.text); if (p.rec) rec.geo = p.rec.geo; }
     renderFacts(rec);
     drawInstMap(rec);
@@ -543,7 +546,7 @@
     const actions = document.querySelector('#ls-llrp .chips-actions');
     const countEl = $('ops-count');
     for (const p of LIT_PRESETS) {
-      actions.insertBefore(el('button', { type: 'button', class: 'btn ghost', 'data-ops': p.key, title: 'Operators described in ' + p.label, text: p.label }), countEl);
+      actions.insertBefore(el('button', { type: 'button', class: 'btn ghost', 'data-ops': p.key, title: 'Operators described in ' + p.cite + ' (' + p.ops.length + ' operators)', 'aria-label': p.label + ': operators described in ' + p.cite, text: p.label }), countEl);
     }
     grid.addEventListener('change', updateOpsCount);
     updateOpsCount();
@@ -589,12 +592,14 @@
     let per, note;
     if (S.algo === 'llrp_fast') {
       per = Number($('time-limit').value);
+      S.perRun = per;
       note = 'Time limited: each run stops at the limit, so the estimate is the limit itself.';
     } else if (isTimeMode()) {
       const T = numIn($('time-limit').value, 1, 3600);
       if (T === null) { $('estimate').textContent = '-'; $('estimate-note').textContent = 'Time per run must be between 1 and 3600 seconds.'; return; }
       const seeds2 = intIn($('seeds').value, 1, 20) || 1;
       per = T;
+      S.perRun = T;
       const total2 = 0.25 * T + T * seeds2;
       $('estimate').textContent = fmtSec(T) + ' per run, about ' + fmtSec(total2) + ' total';
       $('estimate-note').textContent = 'Time target: the budget is sized on this device so each run takes about this long (usually within 20 %; population methods often end earlier), after a short calibration of about 25 % of one run. Every run ends with its best solution.' + (total2 > 600 ? ' Long run: keep this tab open until it finishes.' : '');
@@ -605,6 +610,7 @@
       const base = m.time.t50 * Math.pow(n / 50, m.time.alpha);
       const b = S.budget ? Number(S.budget.input.value) : m.budget.default;
       per = base * (b / m.budget.default);
+      S.perRun = per;
       note = 'Model: t50 * (n/50)^alpha * (budget / default budget). Other parameter changes are not modelled.';
     }
     const total = per * seeds;
@@ -780,6 +786,7 @@
   async function tryExample() {
     if (!S.running) track('example-llrp');
     if (S.running || !S.instances) return;
+    if (document.body.classList.contains('quick')) setMode('expert', true);   // the example uses its own setting (GRASP, fixed budget); show it
     const idx = S.instances.findIndex((r) => r.name === 'Gaskell21-5');
     if (idx < 0) return;
     $('inst-file').value = ''; setMsg('');
@@ -798,6 +805,7 @@
     $('try-ex').disabled = busy;
     $('run-btn').disabled = busy;
     $('cancel-btn').disabled = !busy;
+    $('mode-quick').disabled = $('mode-expert').disabled = busy;
   }
 
   function setProgress(done, total) {
@@ -829,7 +837,7 @@
     setBusy(true);
     clearReplay();
     renderResults();
-    $('log').hidden = true;
+    $('log-box').hidden = true; $('log-box').open = false;
     setProgress(0, plan.seeds.length);
     S.worker = new Worker('worker.js');
 
@@ -871,8 +879,16 @@
       let args = plan.argsFor(seed, plan.timeMode ? budget : null);
       if (k === 0) { S.runInfo.args = args.slice(); S.runInfo.budget = budget; }
       if (plan.solver === 'llrp_fast') args = args.concat(['--out', '/r', '--out-level', '1']);
-      status('Running seed ' + seed + ' (' + (k + 1) + ' of ' + total + ')' + (budget != null ? ', budget ' + budget : '') + '...');
-      const reply = await callWorker(plan.solver, S.inst.text, args);
+      const head = 'Running seed ' + seed + ' (' + (k + 1) + ' of ' + total + ')' + (budget != null ? ', budget ' + budget : '');
+      const per = isFinite(S.perRun) && S.perRun > 0 ? S.perRun : null, t0 = performance.now();
+      const tick = () => {                                             // the engine reports nothing until a run ends, so show the elapsed time
+        const sec = (performance.now() - t0) / 1000;
+        status(head + ' · ' + fmtSec(sec) + ' elapsed' + (per && sec <= 1.5 * per ? ' of about ' + fmtSec(per) : ''));   // drop the estimate once it is clearly off
+        setProgress(k + (per ? Math.min(0.95, sec / per) : 0), total);
+      };
+      tick();
+      const ticker = setInterval(tick, 500);
+      const reply = await callWorker(plan.solver, S.inst.text, args).finally(() => clearInterval(ticker));
       if (S.cancelled) break;
       const rec = scoreReply(reply, seed, budget);
       S.results.push(rec);
@@ -898,9 +914,8 @@
     $('csv-btn').disabled = !has;
     $('pdf-btn').disabled = !has;
     $('log-btn').disabled = !has;
-    const logEl = $('log');
-    logEl.textContent = S.logs.join('\n');
-    logEl.hidden = !has;
+    $('log').textContent = S.logs.join('\n');
+    $('log-box').hidden = !has;
   }
 
   function cancel() {
@@ -1045,6 +1060,8 @@
 
     $('run-btn').addEventListener('click', run);
     $('try-ex').addEventListener('click', tryExample);
+    $('mode-quick').addEventListener('click', () => { if (!S.running) setMode('quick'); });
+    $('mode-expert').addEventListener('click', () => { if (!S.running) setMode('expert'); });
     $('cancel-btn').addEventListener('click', cancel);
     $('csv-btn').addEventListener('click', exportCSV);
     $('pdf-btn').addEventListener('click', exportPDF);
@@ -1096,7 +1113,41 @@
     $('inst-select').value = '0'; if (S.picker) S.picker.refresh();
     selectInstanceRec(S.instances[0]);
     selectAlgo('grasp');
+    { let m = 'quick'; try { m = localStorage.getItem('llrp-mode') || 'quick'; } catch (e) { /* storage not available */ }
+      setMode(m === 'expert' ? 'expert' : 'quick', true); }
     status('Ready.');
+  }
+
+  // ---------- quick start / expert ----------
+  // Quick start hides steps 2 and 3 and the run settings, and runs one fixed setting with the page defaults: GRASP with
+  // the MJL16 operators and first-improvement descent, time target 10 s, 3 seeds. In a screening on 2026-12-15 (5 s per run,
+  // 5 instances with 100 to 200 customers, 2 seeds) GRASP, VNS and ILS ended on average 2.7 to 2.9 % above the best known
+  // solutions, LNS, ALNS and IG 3.4 to 4.3 %, tabu search and simulated annealing 6.7 to 7.2 %; GRASP is also the default.
+  const QUICK = { algo: 'grasp', seeds: 3, seconds: 10 };
+  function setMode(m, keep) {
+    const quick = m === 'quick';
+    document.body.classList.toggle('quick', quick);
+    $('mode-quick').setAttribute('aria-pressed', String(quick));
+    $('mode-expert').setAttribute('aria-pressed', String(!quick));
+    const num = { 'n-run': quick ? 2 : 4, 'n-res': quick ? 3 : 5, 'n-ex': quick ? 4 : 6 };
+    for (const c of Object.keys(num)) document.querySelectorAll('.' + c).forEach((e) => { e.textContent = String(num[c]); });
+    $('mode-note').textContent = quick ? 'One recommended setting. Switch to Expert to choose the heuristic, the operators and the parameters.'
+      : 'All ' + S.methods.length + ' heuristics, their parameters and the local search operators.';
+    if (quick && !S.running) {
+      selectAlgo(QUICK.algo);
+      if (S.defaultPreset) { $('preset-select').value = S.defaultPreset; applyPreset(S.defaultPreset); }
+      $('descent-select').value = 'first';
+      $('mode-select').value = 'time';
+      $('first-seed').value = '1'; $('seeds').value = String(QUICK.seeds); $('time-limit').value = String(QUICK.seconds);
+      applyMode(); updateEstimate();
+      const lit = LIT_PRESETS.find((x) => x.label === S.defaultPreset);
+      $('quick-card').textContent = '';
+      $('quick-card').append(el('strong', { text: 'Recommended setting. ' }),
+        document.createTextNode('GRASP (randomised greedy construction followed by local search, restarted) with the ' + S.defaultPreset + ' operators' +
+          (lit ? ' described by ' + lit.cite : '') + ', ' + QUICK.seeds + ' seeds of about ' + QUICK.seconds + ' s each. '),
+        el('a', { href: 'learn.html', text: 'How it works' }));
+    }
+    if (!keep) { try { localStorage.setItem('llrp-mode', m); } catch (e) { /* storage not available */ } }
   }
 
   init();

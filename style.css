@@ -144,6 +144,13 @@ td.bad, td .bad { color: var(--bad); }
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   font: 12px/1.45 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre;
 }
+.mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
+.mode button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.quick-card { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 14px; }
+body.quick .expert-only, body:not(.quick) .quick-only { display: none !important; }
+.log-box { margin: 14px 0 0; }
+.log-box > summary { cursor: pointer; font-weight: 600; }
+.log-box .log { margin-top: 8px; }
 .about p { font-size: 14px; }
 
 @media (max-width: 560px) {
